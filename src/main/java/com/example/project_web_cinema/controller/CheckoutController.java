@@ -2,7 +2,9 @@ package com.example.project_web_cinema.controller;
 
 import com.example.project_web_cinema.dto.user.CheckoutDTO;
 import com.example.project_web_cinema.dto.CheckoutSessionDTO;
+import com.example.project_web_cinema.service.BookingService;
 import com.example.project_web_cinema.service.CheckoutService;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -18,13 +20,23 @@ import java.util.stream.Collectors;
 public class CheckoutController {
 
     private final CheckoutService checkoutService;
+    private final BookingService bookingService;
 
     @GetMapping("/checkout/{showtimeId}")
     public String prepareCheckoutSession(@PathVariable Integer showtimeId,
             @RequestParam("seats") List<Integer> seatIds,
-            HttpSession session) {
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
-        CheckoutDTO checkoutData = checkoutService.getCheckoutData(showtimeId, seatIds);
+        CheckoutDTO checkoutData;
+        try {
+            // Suất còn hiệu lực, ghế đúng phòng và chưa có người đặt
+            bookingService.validateSeats(showtimeId, seatIds);
+            checkoutData = checkoutService.getCheckoutData(showtimeId, seatIds);
+        } catch (RuntimeException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/book/showtime/" + showtimeId;
+        }
 
         CheckoutSessionDTO sessionDTO = new CheckoutSessionDTO();
         sessionDTO.setShowtimeId(checkoutData.getShowtimeId());

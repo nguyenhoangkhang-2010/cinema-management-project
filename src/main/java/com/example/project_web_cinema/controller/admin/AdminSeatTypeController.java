@@ -42,7 +42,7 @@ public class AdminSeatTypeController {
         return "redirect:/admin/seat-types";
     }
 
-    @GetMapping("/delete/{id}")
+    @PostMapping("/delete/{id}")
     public String deleteSeatType(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
         try {
             seatTypeService.deleteSeatType(id);

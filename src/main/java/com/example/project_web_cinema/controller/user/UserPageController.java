@@ -37,6 +37,8 @@ public class UserPageController {
         private String anhBanner;
         private String loaiSuKien;
         private String tag;
+        // Phim gắn với sự kiện ra mắt (null với sự kiện chung)
+        private Integer maPhim;
     }
 
     @GetMapping("/store")
@@ -95,6 +97,7 @@ public class UserPageController {
                         .anhBanner(movie.getPoster() != null && !movie.getPoster().isEmpty() ? movie.getPoster() : "https://i.pinimg.com/1200x/ea/62/2d/ea622daa97869d34ef4e119d41355de3.jpg")
                         .loaiSuKien("movie-event") // Khớp tab sự kiện phim
                         .tag("BOM TẤN")
+                        .maPhim(movie.getMaPhim())
                         .build());
                 count++;
             }

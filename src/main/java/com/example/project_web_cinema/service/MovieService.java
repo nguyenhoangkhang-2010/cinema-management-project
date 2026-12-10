@@ -56,6 +56,11 @@ public class MovieService {
                         || (m.getQuocGia() != null && m.getQuocGia().equalsIgnoreCase(quocGia)))
                 .filter(m -> doTuoi == null || m.getDoTuoi() == null || m.getDoTuoi().equals(doTuoi))
                 .collect(Collectors.toList());
+        // Phim sắp chiếu hiển thị theo dòng thời gian: ngày khởi chiếu gần nhất trước, chưa có ngày xếp cuối
+        if (trangThai == TrangThaiPhim.SapChieu) {
+            filtered.sort(java.util.Comparator.comparing(Movie::getNgayKhoiChieu,
+                    java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
+        }
 
         int pageSize = 12;
         int start = (page - 1) * pageSize;

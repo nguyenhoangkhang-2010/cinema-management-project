@@ -1,238 +1,204 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Thanh Toán Đặt Vé - Cinema All Star</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
-    <style>
-        .checkout-container { background-color: #f8f9fa; min-height: 100vh; padding-bottom: 50px; }
-        .movie-checkout-card { border-radius: 16px; overflow: hidden; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
-        .poster-checkout { width: 100%; height: 350px; object-fit: cover; border-radius: 12px; }
-        .summary-card { background: #1a1c24; color: #fff; border-radius: 16px; border: 1px solid #333; position: sticky; top: 100px; }
-        .dash-border { border-bottom: 1px dashed #444; margin: 15px 0; }
-        .seat-badge { background: #dc2626; color: white; padding: 5px 12px; border-radius: 8px; font-weight: bold; margin-right: 5px; margin-bottom: 5px; display: inline-block; }
-        .btn-pay { background: linear-gradient(90deg, #dc2626, #f59e0b); color: white; font-weight: 800; font-size: 1.1rem; padding: 15px; border: none; border-radius: 12px; transition: all 0.3s; }
-        .btn-pay:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(220, 38, 38, 0.4); color: white; }
-        .hold-seat-label { color: #ffffff; font-weight: 600;}
-        .countdown-time {color: #ff4d4f; font-weight: 700;font-size: 1.1rem; text-shadow: 0 0 10px rgba(255, 77, 79, 0.5);}
-
-        @keyframes blink {
-            50% {
-                opacity: 0.4;
-            }
-        }
-        .countdown-time { color: #ff4d4f; font-weight: 700; text-shadow: 0 0 10px rgba(255, 77, 79, 0.5);}
-    </style>
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <meta name="_csrf_parameter" th:content="${_csrf?.parameterName}">
+    <script th:src="@{/js/csrf.js}"></script>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
-<body class="checkout-container">
+<body class="site">
+<header th:replace="~{user/fragments/site :: nav('')}"></header>
 
-    <!-- Nhúng Header -->
-    <div th:replace="~{user/home :: nav}"></div>
-
-    <div class="container py-5">
-        <div class="mb-4">
-            <h2 class="fw-bold text-dark"><i class="bi bi-credit-card-fill text-danger me-2"></i>Thanh Toán Đặt Vé</h2>
-            <p class="text-muted">Vui lòng kiểm tra kỹ thông tin trước khi tiến hành thanh toán.</p>
-        </div>
-        
-        <!-- Hiển thị lỗi hệ thống nếu thanh toán thất bại -->
-        <div th:if="${error}" class="alert alert-danger shadow-sm border-0 rounded-3 mb-4">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-            <span th:text="${error}"></span>
+<main id="main" class="s-buy">
+    <div class="s-wrap">
+        <div class="s-buy__top">
+            <nav class="s-crumbs" aria-label="Vị trí"><a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span><a th:href="@{/book/showtime/{id}(id=${checkout.showtimeId})}">Chọn ghế</a><span aria-hidden="true">/</span><span>Thanh toán</span></nav>
+            <ol th:replace="~{user/fragments/site :: journey(3)}"></ol>
         </div>
 
-        <div class="row g-4">
-            <!-- Cột trái: Thông tin vé & Rạp -->
-            <div class="col-lg-8">
-                <div class="card movie-checkout-card p-4">
-                    <div class="row g-4">
-                        <div class="col-md-4">
-                            <img th:src="${checkout.poster != null ? checkout.poster : 'https://placehold.co/300x450'}" class="poster-checkout shadow-sm">
-                        </div>
-                        <div class="col-md-8 d-flex flex-column justify-content-center">
-                            <span class="badge bg-danger mb-2" style="width: fit-content;">T<span th:text="${checkout.doTuoi}"></span></span>
-                            <h3 class="fw-bold text-uppercase text-dark mb-3" th:text="${checkout.movieName}">Tên Phim</h3>
-                            
-                            <div class="d-flex align-items-center mb-2">
-                                <i class="bi bi-building text-secondary me-3 fs-5"></i>
-                                <div>
-                                    <p class="m-0 fw-bold text-dark" th:text="${checkout.cinemaName}">Rạp</p>
-                                    <small class="text-muted" th:text="'Phòng chiếu: ' + ${checkout.roomName}">Phòng</small>
-                                </div>
-                            </div>
-                            
-                            <div class="d-flex align-items-center mb-3">
-                                <i class="bi bi-calendar-event text-secondary me-3 fs-5"></i>
-                                <div>
-                                    <p class="m-0 fw-bold text-danger"><span th:text="${checkout.showTime}"></span> - <span th:text="${checkout.showDate}"></span></p>
-                                </div>
-                            </div>
+        <div class="s-alert" th:if="${error}" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span th:text="${error}">Lỗi</span></div>
 
-                            <div class="mt-3 p-3 bg-light rounded-3 border">
-                                <p class="fw-bold text-dark mb-2"><i class="bi bi-ui-checks-grid me-2"></i>Ghế đã chọn:</p>
-                                <div>
-                                    <span class="seat-badge shadow-sm" th:each="seat : ${checkout.selectedSeats}" th:text="${seat.seatNumber}"></span>
-                                </div>
-                            </div>
-                        </div>
+        <div class="s-buy__grid">
+            <div class="s-buy__main">
+                <h1 class="s-hall__title">Thanh toán</h1>
+
+                <!-- ===== Vé sắp đặt ===== -->
+                <article class="s-preview" aria-labelledby="filmTitle">
+                    <img class="s-preview__poster" th:src="${checkout.poster != null ? checkout.poster : ''}" th:if="${checkout.poster != null}" alt="">
+                    <div class="s-preview__body">
+                        <p><span class="s-tag s-tag--age" th:if="${checkout.doTuoi != null}" th:text="'T' + ${checkout.doTuoi}">T13</span></p>
+                        <h2 class="s-preview__title" id="filmTitle" th:text="${checkout.movieName}">Tên phim</h2>
+                        <dl class="s-preview__facts">
+                            <div><dt>Suất chiếu</dt><dd th:text="${checkout.showTime} + ', ' + ${checkout.showDate}">19:00</dd></div>
+                            <div><dt>Rạp</dt><dd th:text="${checkout.cinemaName}">Rạp</dd></div>
+                            <div><dt>Phòng</dt><dd th:text="${checkout.roomName}">Phòng</dd></div>
+                            <div><dt>Ghế</dt><dd>
+                                <ul class="s-seatchips">
+                                    <li class="s-seatchip" th:each="seat : ${checkout.selectedSeats}" th:classappend="${seat.seatType == 'VIP'} ? 'is-vip'" th:text="${seat.seatNumber}">A1</li>
+                                </ul>
+                            </dd></div>
+                        </dl>
+                        <a class="s-preview__edit" th:href="@{/book/showtime/{id}(id=${checkout.showtimeId})}"><i class="bi bi-pencil" aria-hidden="true"></i>Đổi ghế</a>
                     </div>
-                </div>
-            </div>
+                </article>
 
-            <!-- Cột phải: Hóa đơn thanh toán (Bill Summary) -->
-            <div class="col-lg-4">
-                <div class="card summary-card p-4 shadow-lg">
-                    <h5 class="fw-bold text-warning mb-4"><i class="bi bi-receipt me-2"></i>Tóm Tắt Đơn Hàng</h5>
-                    
-                    <!-- Liệt kê từng ghế và giá tiền -->
-                    <div class="d-flex justify-content-between align-items-center mb-2" th:each="seat : ${checkout.selectedSeats}">
-                        <span class="text-light opacity-75">Ghế <strong class="text-white" th:text="${seat.seatNumber}"></strong> (<span th:text="${seat.seatType}"></span>)</span>
-                        <span class="fw-medium text-white" th:text="${#numbers.formatDecimal(seat.seatTotalPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
-                    </div>
-
-                    <div class="dash-border"></div>
-
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="text-light opacity-75">Tạm tính</span>
-                        <span class="fw-bold text-white" th:text="${#numbers.formatDecimal(checkout.totalPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
-                        <input type="hidden" id="originalTotal" th:value="${checkout.totalPrice}">
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="text-light opacity-75">Khuyến mãi</span>
-                        <span class="fw-bold text-success" id="discountAmount">- 0 đ</span>
-                    </div>
-
-                    <div class="dash-border"></div>
-
-                    <!-- Khu vực nhập mã -->
-                    <div class="mb-4">
-                        <label class="form-label small fw-bold text-light opacity-75">MÃ ƯU ĐÃI / KHUYẾN MÃI</label>
-                        <div class="input-group">
-                            <select id="promoInput" class="form-select bg-dark text-white border-secondary shadow-none">
-                                <option value="">-- Chọn mã khuyến mãi --</option>
-                                <option th:each="promo : ${activePromotions}" 
-                                        th:value="${promo.maKhuyenMai}" 
-                                        th:text="${promo.tenKhuyenMai + ' (Giảm ' + #numbers.formatDecimal(promo.phanTramGiam, 0, 0) + '%)'}"
+                <!-- ===== Ưu đãi ===== -->
+                <section class="s-paystep" aria-labelledby="promoTitle">
+                    <h2 class="s-paystep__title" id="promoTitle">Ưu đãi</h2>
+                    <div class="s-paystep__row">
+                        <div class="s-field">
+                            <label for="promoInput">Chương trình đang áp dụng</label>
+                            <select id="promoInput" class="s-select">
+                                <option value="">Không dùng ưu đãi</option>
+                                <option th:each="promo : ${activePromotions}"
+                                        th:value="${promo.maKhuyenMai}"
+                                        th:text="${promo.tenKhuyenMai + ' (giảm ' + #numbers.formatDecimal(promo.phanTramGiam, 0, 0) + '%)'}"
                                         th:selected="${#strings.equals(param.promoId, promo.maKhuyenMai)}"></option>
                             </select>
-                            <button class="btn btn-outline-warning fw-bold" type="button" onclick="applyPromo()">ÁP DỤNG</button>
                         </div>
-                        <small id="promoMessage" class="d-block mt-2"></small>
+                        <button class="s-btn" type="button" onclick="applyPromo()">Áp dụng</button>
                     </div>
-
-                    <div class="dash-border"></div>
-
-                    <div class="d-flex justify-content-between align-items-end mb-4">
-                        <span class="text-light fw-bold fs-5">TỔNG TIỀN</span>
-                        <span class="fw-black text-warning fs-3" id="finalTotal" th:text="${#numbers.formatDecimal(checkout.totalPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
-                    </div>
-
-                    <!-- Form submit tới cổng thanh toán VNPay/MoMo (sẽ làm ở bước sau) -->
-                    <form th:action="@{/payment/confirm}" method="post">
-                        <input type="hidden" name="showtimeId" th:value="${checkout.showtimeId}">
-                        <input type="hidden" th:each="seat : ${checkout.selectedSeats}" name="seatIds" th:value="${seat.seatId}">
-                        <input type="hidden" name="totalAmount" id="submitTotalPrice" th:value="${checkout.totalPrice}">
-                        <input type="hidden" name="promoId" id="submitPromoId" th:value="${param.promoId}">
-                        
-                        <div class="mb-4 text-start">
-                            <label class="form-label small fw-bold text-light opacity-75">PHƯƠNG THỨC THANH TOÁN</label>
-                            <select name="paymentMethod" class="form-select bg-dark text-white border-secondary shadow-none" required>
-                                <option value="TienMat" selected>Thanh toán tại quầy (Tiền mặt)</option>
-                                <option value="Momo">Ví điện tử MoMo</option>
-                                <option value="ZaloPay">Ví ZaloPay</option>
-                                <option value="ChuyenKhoan">Chuyển khoản Ngân hàng</option>
-                            </select>
+                    <div class="s-paystep__row">
+                        <div class="s-field">
+                            <label for="promoCodeInput">Hoặc nhập mã riêng</label>
+                            <input type="text" id="promoCodeInput" class="s-input" placeholder="Ví dụ: ALLSTAR10" maxlength="30" autocomplete="off">
                         </div>
+                        <button class="s-btn" type="button" onclick="applyPromoCode()">Áp mã</button>
+                    </div>
+                    <p id="promoMessage" class="s-promomsg" aria-live="polite"></p>
+                </section>
 
-                        <button type="submit" class="btn w-100 btn-pay shadow-lg"><i class="bi bi-shield-lock-fill me-2"></i>THANH TOÁN NGAY</button>
-                    </form>
-                    <p class="text-center small mt-3 m-0">
-                        <i class="bi bi-clock-history me-1 text-warning"></i>
-                        <span class="hold-seat-label">Thời gian giữ ghế:</span>
-                        <strong id="countdownTimer" class="countdown-time"></strong>
-                    </p>
-                </div>
+                <!-- ===== Phương thức thanh toán (thuộc form payForm) ===== -->
+                <fieldset class="s-paystep">
+                    <legend class="s-paystep__title">Phương thức thanh toán</legend>
+                    <div class="s-methods">
+                        <label class="s-method" th:if="${transferEnabled}"><input type="radio" name="paymentMethod" value="ChuyenKhoan" form="payForm" checked required>
+                            <i class="bi bi-qr-code" aria-hidden="true"></i><span><strong>Quét mã VietQR</strong><small th:text="'App ngân hàng, MoMo, ZaloPay. Giữ ghế ' + ${holdMinutes} + ' phút.'">App ngân hàng, MoMo, ZaloPay</small></span></label>
+                        <label class="s-method"><input type="radio" name="paymentMethod" value="TienMat" form="payForm" th:checked="${!transferEnabled}" required>
+                            <i class="bi bi-cash-coin" aria-hidden="true"></i><span><strong>Trả tại quầy</strong><small th:text="'Tiền mặt, trả trước giờ chiếu ' + ${cutoffMinutes} + ' phút.'">Tiền mặt khi đến rạp</small></span></label>
+                    </div>
+                    <p class="s-paystep__hint">Vé có hiệu lực khi rạp xác nhận đã nhận tiền. Đơn chưa trả đúng hạn sẽ tự hủy và trả ghế.</p>
+                </fieldset>
             </div>
+
+            <!-- ===== Hoá đơn ===== -->
+            <aside class="s-order s-receipt" aria-labelledby="billTitle">
+                <h2 class="s-order__label" id="billTitle">Hoá đơn</h2>
+                <ul class="s-receipt__lines">
+                    <li th:each="seat : ${checkout.selectedSeats}">
+                        <span>Ghế <b th:text="${seat.seatNumber}">A1</b> <small th:text="${seat.seatType}">Thường</small></span>
+                        <span th:text="${#numbers.formatDecimal(seat.seatTotalPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
+                    </li>
+                </ul>
+                <div class="s-receipt__sum">
+                    <div><span>Tạm tính</span><span th:text="${#numbers.formatDecimal(checkout.totalPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span></div>
+                    <div><span>Ưu đãi</span><span id="discountAmount">- 0 đ</span></div>
+                    <input type="hidden" id="originalTotal" th:value="${checkout.totalPrice}">
+                </div>
+                <div class="s-order__total">
+                    <span>Tổng tiền</span>
+                    <strong id="finalTotal" th:text="${#numbers.formatDecimal(checkout.totalPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+                </div>
+
+                <form th:action="@{/payment/confirm}" method="post" id="payForm">
+                    <input type="hidden" name="showtimeId" th:value="${checkout.showtimeId}">
+                    <input type="hidden" th:each="seat : ${checkout.selectedSeats}" name="seatIds" th:value="${seat.seatId}">
+                    <input type="hidden" name="totalAmount" id="submitTotalPrice" th:value="${checkout.totalPrice}">
+                    <input type="hidden" name="promoId" id="submitPromoId" th:value="${param.promoId}">
+                    <button type="submit" class="s-btn s-btn--primary s-btn--lg s-order__go"><i class="bi bi-shield-lock" aria-hidden="true"></i>Xác nhận đặt vé</button>
+                </form>
+                <p class="s-order__note" id="sessionNote">Phiên thanh toán còn <strong id="countdownTimer">10:00</strong>. Sau khi xác nhận, ghế được giữ tới hạn thanh toán.</p>
+            </aside>
         </div>
     </div>
+</main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Tự động kiểm tra và áp dụng nếu URL có parameter ?promoId= (VD: ấn từ trang danh sách KM)
-        document.addEventListener('DOMContentLoaded', function() {
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.has('promoId')) {
-                applyPromo();
-            }
-        });
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+<script th:inline="javascript">
+    var seatPage = /*[[@{/book/showtime/{id}(id=${checkout.showtimeId})}]]*/ '/';
+</script>
+<script>
+    var fmt = new Intl.NumberFormat('vi-VN');
+    function promoMsg(state, text) {
+        var el = document.getElementById('promoMessage');
+        el.dataset.state = state; el.textContent = text;
+    }
+    function applyResult(data, promoId) {
+        document.getElementById('discountAmount').textContent = '- ' + fmt.format(data.discountAmount) + ' đ';
+        document.getElementById('finalTotal').textContent = fmt.format(data.finalTotal) + ' đ';
+        document.getElementById('submitTotalPrice').value = data.finalTotal;
+        document.getElementById('submitPromoId').value = promoId;
+    }
 
-        function applyPromo() {
-            const promoId = document.getElementById('promoInput').value;
-            if (!promoId) return;
-            
-            const msgEl = document.getElementById('promoMessage');
-            msgEl.className = "d-block mt-2 text-warning";
-            msgEl.innerText = "Đang kiểm tra dữ liệu mã...";
+    // Tự áp dụng nếu URL có ?promoId= (ấn từ trang khuyến mãi)
+    document.addEventListener('DOMContentLoaded', function () {
+        if (new URLSearchParams(window.location.search).has('promoId')) applyPromo();
+    });
 
-            const originalTotal = parseFloat(document.getElementById('originalTotal').value.replace(/[^0-9]/g, '')) || 0;
+    function applyPromoCode() {
+        var code = document.getElementById('promoCodeInput').value.trim();
+        if (!code) { promoMsg('error', 'Nhập mã khuyến mãi trước khi áp mã.'); return; }
+        promoMsg('busy', 'Đang kiểm tra mã...');
+        fetch('/api/promotion/apply-code', {
+            method: 'POST',
+            headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ code: code })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            if (data.success) {
+                promoMsg('ok', 'Đã áp mã. Tổng tiền đã được cập nhật.');
+                applyResult(data, data.promoId);
+                document.getElementById('promoInput').value = '';
+            } else promoMsg('error', data.message);
+        }).catch(function () { promoMsg('error', 'Không kiểm tra được mã. Thử lại sau ít phút.'); });
+    }
 
-            fetch(`/api/promotion/apply/${promoId}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ originalTotal: originalTotal })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    msgEl.className = "d-block mt-2 text-success fw-bold";
-                    msgEl.innerText = "Áp dụng thành công! Đơn hàng đã được cập nhật.";
-                    document.getElementById('discountAmount').innerText = '- ' + new Intl.NumberFormat('vi-VN').format(data.discountAmount) + ' đ';
-                    document.getElementById('finalTotal').innerText = new Intl.NumberFormat('vi-VN').format(data.finalTotal) + ' đ';
-                    document.getElementById('submitTotalPrice').value = data.finalTotal;
-                    document.getElementById('submitPromoId').value = promoId;
-                } else {
-                    msgEl.className = "d-block mt-2 text-danger fw-bold";
-                    msgEl.innerText = data.message;
-                }
-            }).catch(err => console.error(err));
+    function applyPromo() {
+        var promoId = document.getElementById('promoInput').value;
+        if (!promoId) {
+            // Bỏ ưu đãi: trở về giá gốc
+            var orig = parseFloat(document.getElementById('originalTotal').value) || 0;
+            applyResult({ discountAmount: 0, finalTotal: orig }, '');
+            promoMsg('', '');
+            return;
         }
+        promoMsg('busy', 'Đang kiểm tra ưu đãi...');
+        var originalTotal = parseFloat(document.getElementById('originalTotal').value.replace(/[^0-9.]/g, '')) || 0;
+        fetch('/api/promotion/apply/' + promoId, {
+            method: 'POST',
+            headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ originalTotal: originalTotal })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            if (data.success) { promoMsg('ok', 'Đã áp dụng ưu đãi. Tổng tiền đã được cập nhật.'); applyResult(data, promoId); }
+            else promoMsg('error', data.message);
+        }).catch(function () { promoMsg('error', 'Không kiểm tra được ưu đãi. Thử lại sau ít phút.'); });
+    }
 
-        document.addEventListener('DOMContentLoaded', function () {
-
-            let timeLeft = 10 * 60;
-            const timerElement = document.getElementById('countdownTimer');
-
-            function updateTimer() {
-                const minutes = Math.floor(timeLeft / 60);
-                const seconds = timeLeft % 60;
-
-                timerElement.textContent =
-                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-
-                if (timeLeft <= 180) {
-                    timerElement.style.color = '#ff0000';
-                    timerElement.style.animation = 'blink 1s infinite';
-                }
-
-                if (timeLeft <= 0) {
-                    clearInterval(countdown);
-
-                    alert('Đã hết thời gian giữ ghế!');
-
-                    // Quay lại trang chọn ghế
-                    window.location.href = '/seat-selection';
-
-                    return;
-                }
-
-                timeLeft--;
+    // Đồng hồ phiên thanh toán: hết giờ thì quay lại chọn ghế để kiểm tra ghế còn trống
+    (function () {
+        var timeLeft = 10 * 60;
+        var el = document.getElementById('countdownTimer');
+        var note = document.getElementById('sessionNote');
+        var t = setInterval(function () {
+            timeLeft--;
+            if (timeLeft <= 0) {
+                clearInterval(t);
+                window.location.href = seatPage;
+                return;
             }
-
-            updateTimer();
-            const countdown = setInterval(updateTimer, 1000);
-        });
-    </script>
+            el.textContent = String(Math.floor(timeLeft / 60)).padStart(2, '0') + ':' + String(timeLeft % 60).padStart(2, '0');
+            if (timeLeft <= 180) note.classList.add('is-late');
+        }, 1000);
+    })();
+</script>
 </body>
 </html>

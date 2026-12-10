@@ -77,6 +77,10 @@ public class AdminBookingService {
             danhSachGhe = entity.getDsVe().stream()
                     .map(t -> t.getSeat() != null ? String.valueOf(t.getSeat().getSoGhe()) : "")
                     .collect(Collectors.joining(", "));
+        } else if (entity.getGhiChu() != null && entity.getGhiChu().contains("Ghế: ")) {
+            // Đơn đã hoàn tiền: vé đã xóa, danh sách ghế lưu trong ghi chú
+            String g = entity.getGhiChu().substring(entity.getGhiChu().lastIndexOf("Ghế: ") + 5);
+            danhSachGhe = "Đã hoàn: " + (g.contains(" (") ? g.substring(0, g.indexOf(" (")) : g);
         }
 
         Pay pay = (entity.getDsThanhToan() != null && !entity.getDsThanhToan().isEmpty())

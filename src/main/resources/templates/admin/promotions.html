@@ -1,12 +1,16 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Quản Lý Khuyến Mãi - Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Khuyến mãi - Cinema All Star</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/admin_home.css}">
-    <link rel="stylesheet" th:href="@{/css/admin-common.css}">
+    <link rel="stylesheet" th:href="@{/css/cms.css}">
+        <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <meta name="_csrf_parameter" th:content="${_csrf?.parameterName}">
+    <script th:src="@{/js/csrf.js}"></script>
 </head>
 <body>
     <div class="admin-container">
@@ -15,76 +19,74 @@
         <div th:replace="~{admin/sidebar :: sidebar('promotions')}"></div>
 
         <!-- CỘT BÊN PHẢI: NỘI DUNG CHÍNH -->
-        <div class="w-100 flex-grow-1 d-flex flex-column bg-light">
+        <div class="admin-main">
             <!-- Header -->
-            <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 px-4 shadow-sm border-bottom">
-                <div class="d-flex align-items-center">
-                    <h4 class="m-0 fw-bold text-primary"><i class="bi bi-gift me-2"></i>Quản Lý Khuyến Mãi</h4>
-                </div>
-                <div class="ms-auto d-flex align-items-center">
-                    <span class="me-3 fw-medium text-secondary">Xin chào, <b class="text-dark">Quản Trị Viên</b></span>
-                </div>
-            </nav>
+            <header th:replace="~{admin/topbar :: topbar('Bán vé', null, null, 'Khuyến mãi', null)}"></header>
 
             <!-- Bảng danh sách Khuyến Mãi -->
-            <div class="container-fluid p-4">
-                <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <div class="container-fluid">
+                <div class="toolbar">
                     <form th:action="@{/admin/promotions}" method="get" class="d-flex gap-2 align-items-center flex-wrap">
-                        <input type="text" name="search" th:value="${search}" class="form-control form-control-sm" placeholder="Tìm theo ID, Tên..." style="width: 200px;">
-                        <select name="filter" class="form-select form-select-sm" style="width: 150px;">
+                        <input type="text" name="search" th:value="${search}" class="form-control" placeholder="Mã hoặc tên" aria-label="Tìm khuyến mãi">
+                        <select name="filter" class="form-select">
                             <option value="ALL" th:selected="${filter == 'ALL'}">Tất cả trạng thái</option>
                             <option value="ACTIVE" th:selected="${filter == 'ACTIVE'}">Đang hoạt động</option>
                             <option value="INACTIVE" th:selected="${filter == 'INACTIVE'}">Ngưng hoạt động</option>
                             <option value="UPCOMING" th:selected="${filter == 'UPCOMING'}">Chưa bắt đầu</option>
                             <option value="EXPIRED" th:selected="${filter == 'EXPIRED'}">Hết hạn</option>
                         </select>
-                        <select name="sort" class="form-select form-select-sm" style="width: 200px;">
-                            <option value="id_desc" th:selected="${sort == 'id_desc'}">Mã KM giảm dần</option>
-                            <option value="id_asc" th:selected="${sort == 'id_asc'}">Mã KM tăng dần</option>
+                        <select name="sort" class="form-select">
+                            <option value="id_desc" th:selected="${sort == 'id_desc'}">Mã giảm dần</option>
+                            <option value="id_asc" th:selected="${sort == 'id_asc'}">Mã tăng dần</option>
                             <option value="start_newest" th:selected="${sort == 'start_newest'}">Ngày bắt đầu mới nhất</option>
                             <option value="start_oldest" th:selected="${sort == 'start_oldest'}">Ngày bắt đầu cũ nhất</option>
                             <option value="end_nearest" th:selected="${sort == 'end_nearest'}">Ngày kết thúc gần nhất</option>
                             <option value="end_farthest" th:selected="${sort == 'end_farthest'}">Ngày kết thúc xa nhất</option>
                         </select>
-                        <button type="submit" class="btn btn-dark btn-sm fw-bold"><i class="bi bi-funnel"></i> Lọc</button>
-                        <a th:href="@{/admin/promotions}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-clockwise"></i> Reset</a>
+                        <button type="submit" class="btn btn-dark"><i class="bi bi-funnel"></i> Lọc</button>
+                        <a th:href="@{/admin/promotions}" class="btn btn-light">Bỏ lọc</a>
                     </form>
-                    <button type="button" class="btn btn-primary fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#promoModal" onclick="resetForm()">
-                        <i class="bi bi-plus-circle me-1"></i> Thêm Khuyến Mãi Mới
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#promoModal" onclick="resetForm()">
+                        <i class="bi bi-plus-circle me-1"></i> Thêm khuyến mãi
                     </button>
                 </div>
 
-                <div class="card border-0 shadow-sm table-container">
+                <div class="table-container">
                     <div class="card-body p-0">
-                        <table class="table table-hover align-middle mb-0" style="table-layout: fixed; word-wrap: break-word;">
+                        <table class="table table-hover align-middle mb-0">
                             <thead class="table-dark">
                                 <tr class="align-middle">
-                                    <th class="ps-4 py-3 rounded-top-left text-start" style="width: 5%;">ID</th>
-                                    <th class="py-3 text-start" style="width: 18%;">Tên Khuyến Mãi</th>
-                                    <th class="py-3 text-start" style="width: 15%;">Mô Tả</th>
-                                    <th class="py-3 text-center" style="width: 8%;">Giảm (%)</th>
-                                    <th class="py-3 text-center" style="width: 8%;">Số Lượng</th>
-                                    <th class="py-3 text-center" style="width: 10%;">Loại TK Tối Thiểu</th>
-                                    <th class="py-3 text-center" style="width: 10%;">Ngày Bắt Đầu</th>
-                                    <th class="py-3 text-center" style="width: 10%;">Ngày Kết Thúc</th>
-                                    <th class="py-3 text-center" style="width: 8%;">Trạng Thái</th>
-                                    <th class="py-3 text-end pe-4 rounded-top-right" style="width: 8%;">Thao Tác</th>
+                                    <th class="ps-4 py-3 text-start">Mã</th>
+                                    <th class="py-3 text-start">Tên khuyến mãi</th>
+                                    <th class="py-3 text-start col-wide">Mô tả</th>
+                                    <th class="py-3 text-center">Giảm</th>
+                                    <th class="py-3 text-center">Còn lại</th>
+                                    <th class="py-3 text-center">Hạng tối thiểu</th>
+                                    <th class="py-3 text-center">Bắt đầu</th>
+                                    <th class="py-3 text-center">Kết thúc</th>
+                                    <th class="py-3 text-center">Trạng thái</th>
+                                    <th class="py-3 text-end pe-4"><span class="visually-hidden">Thao tác</span></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <!-- Render danh sách khuyến mãi -->
+                                <tr th:if="${#lists.isEmpty(promotions)}" class="empty-row">
+                                    <td colspan="10">Không có khuyến mãi nào khớp bộ lọc.</td>
+                                </tr>
                                 <tr th:each="promo : ${promotions}">
-                                    <td class="ps-4 fw-bold text-secondary text-start" th:text="${promo.maKhuyenMai}">1</td>
-                                    <td class="fw-semibold text-dark text-start">
+                                    <td class="cell-id" th:text="${promo.maKhuyenMai}">1</td>
+                                    <td class="fw-semibold text-start" style="min-width: 13rem;">
                                         <div class="d-flex align-items-center">
-                                            <img th:src="${promo.poster != null and promo.poster != '' ? promo.poster : 'https://placehold.co/50x50'}" class="rounded me-2" style="width: 40px; height: 40px; object-fit: cover;">
-                                            <span th:text="${promo.tenKhuyenMai}">Tên khuyến mãi</span>
+                                            <img th:src="${promo.poster != null and promo.poster != '' ? promo.poster : 'https://placehold.co/50x50'}" class="thumb-sq me-2" alt="">
+                                            <span>
+                                                <span class="d-block" th:text="${promo.tenKhuyenMai}">Tên khuyến mãi</span>
+                                                <span class="cell-sub" th:if="${promo.maCode != null}">Mã: <code class="promo-code" th:text="${promo.maCode}">CODE</code>, chỉ dùng khi nhập mã</span>
+                                            </span>
                                         </div>
                                     </td>
-                                    <td class="text-start text-truncate" style="max-width: 150px;" th:title="${promo.moTa}" th:text="${promo.moTa}">Mô tả...</td>
-                                    <td class="text-center fw-bold text-danger" th:text="${promo.phanTramGiam != null ? promo.phanTramGiam + '%' : '0%'}">10%</td>
+                                    <td class="text-start text-truncate col-wide" style="max-width: 9rem;" th:title="${promo.moTa}" th:text="${promo.moTa}">Mô tả...</td>
+                                    <td class="text-center cell-money" th:text="${promo.phanTramGiam != null ? promo.phanTramGiam.stripTrailingZeros().toPlainString() + '%' : '0%'}">10%</td>
                                     <td class="text-center fw-medium" th:text="${promo.soLuong}">100</td>
-                                    <td class="text-center fw-medium" th:text="${promo.loaiTaiKhoanToiThieu}">Thường</td>
+                                    <td class="text-center" th:with="tier=${promo.loaiTaiKhoanToiThieu != null ? '' + promo.loaiTaiKhoanToiThieu : ''}" th:text="${tier == 'Thuong' ? 'Thường' : (tier == 'VIP_Pro' ? 'VIP Pro' : tier)}">Thường</td>
                                     <td class="text-center" th:text="${promo.ngayBatDau != null ? #temporals.format(promo.ngayBatDau, 'dd/MM/yyyy') : 'N/A'}">--/--/----</td>
                                     <td class="text-center" th:text="${promo.ngayKetThuc != null ? #temporals.format(promo.ngayKetThuc, 'dd/MM/yyyy') : 'N/A'}">--/--/----</td>
                                     <td class="text-center">
@@ -94,8 +96,8 @@
                                                            isUpcoming=${isHoatDong and promo.ngayBatDau != null and promo.ngayBatDau.isAfter(now)},
                                                            isExpired=${isHoatDong and promo.ngayKetThuc != null and promo.ngayKetThuc.isBefore(now)},
                                                            isActive=${isHoatDong and !isUpcoming and !isExpired}">
-                                            <span class="badge bg-danger" th:if="${isNgung}">Ngưng hoạt động</span>
-                                            <span class="badge bg-secondary" th:if="${isUpcoming}">Chưa bắt đầu</span>
+                                            <span class="badge chip-idle" th:if="${isNgung}">Ngưng hoạt động</span>
+                                            <span class="badge chip-accent" th:if="${isUpcoming}">Chưa bắt đầu</span>
                                             <span class="badge bg-warning text-dark" th:if="${isExpired}">Hết hạn</span>
                                             <span class="badge bg-success" th:if="${isActive}">Đang hoạt động</span>
                                         </th:block>
@@ -114,7 +116,7 @@
             </div>
             
             <!-- Phân trang -->
-            <div class="d-flex justify-content-center mt-3">
+            <div class="d-flex justify-content-center pb-5">
                 <nav aria-label="Page navigation">
                     <ul class="pagination pagination-sm shadow-sm" id="paginationControls">
                     </ul>
@@ -126,46 +128,51 @@
     <!-- Modal Thêm/Sửa Khuyến Mãi -->
     <div class="modal fade" id="promoModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-content">
                 <form th:action="@{/admin/promotions/save}" th:object="${promotion}" method="post">
-                    <div class="modal-header bg-warning text-dark rounded-top-4">
-                        <h5 class="modal-title fw-bold" id="modalTitle">Thêm Khuyến Mãi Mới</h5>
+                    <div class="modal-header">
+                        <h2 class="modal-title fw-bold" id="modalTitle">Thêm khuyến mãi</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-4">
                         <input type="hidden" id="maKhuyenMai" name="maKhuyenMai">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Tên Khuyến Mãi <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Tên khuyến mãi <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" id="tenKhuyenMai" name="tenKhuyenMai" required>
                             </div>
+                            <div class="col-md-6">
+                                <label for="maCode" class="form-label fw-bold">Mã nhập tay</label>
+                                <input type="text" class="form-control" id="maCode" name="maCode" maxlength="30" pattern="[A-Za-z0-9_\-]{3,30}" placeholder="VD: TET2027" autocomplete="off" style="text-transform: uppercase">
+                                <small class="field-hint d-block">Để trống: khách chọn từ danh sách. Có mã: khuyến mãi bị ẩn khỏi danh sách, khách phải nhập đúng mã.</small>
+                            </div>
                             <div class="col-md-3">
-                                <label class="form-label fw-bold">% Giảm (0-100) <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Giảm (%) <span class="text-danger">*</span></label>
                                 <input type="number" step="0.01" max="100" class="form-control" id="phanTramGiam" name="phanTramGiam" required>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label fw-bold">Số Lượng <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Số lượng <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control" id="soLuong" name="soLuong" required>
                             </div>
                             
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Ngày Bắt Đầu <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Ngày bắt đầu <span class="text-danger">*</span></label>
                                 <input type="date" class="form-control" id="ngayBatDau" name="ngayBatDau" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Ngày Kết Thúc <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Ngày kết thúc <span class="text-danger">*</span></label>
                                 <input type="date" class="form-control" id="ngayKetThuc" name="ngayKetThuc" required>
                             </div>
                             
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Trạng Thái <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Trạng thái <span class="text-danger">*</span></label>
                                 <select class="form-select" id="trangThaiKhuyenMai" name="trangThaiKhuyenMai" required>
-                                    <option value="HoatDong">Hoạt Động</option>
+                                    <option value="HoatDong">Hoạt động</option>
                                     <option value="Ngung">Ngừng</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Tài Khoản Tối Thiểu <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Hạng tài khoản tối thiểu <span class="text-danger">*</span></label>
                                 <select class="form-select" id="loaiTaiKhoanToiThieu" name="loaiTaiKhoanToiThieu" required>
                                     <option value="Thuong">Thường</option>
                                     <option value="VIP">VIP</option>
@@ -174,19 +181,19 @@
                             </div>
 
                             <div class="col-12">
-                                <label class="form-label fw-bold">Link Ảnh Poster</label>
+                                <label class="form-label fw-bold">Đường dẫn poster</label>
                                 <input type="url" class="form-control" id="poster" name="poster" placeholder="https://...">
                             </div>
 
                             <div class="col-12">
-                                <label class="form-label fw-bold">Mô Tả Chi Tiết</label>
+                                <label class="form-label fw-bold">Mô tả</label>
                                 <textarea class="form-control" id="moTa" name="moTa" rows="3"></textarea>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-warning fw-bold"><i class="bi bi-floppy me-1"></i> Lưu Khuyến Mãi</button>
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Lưu khuyến mãi</button>
                     </div>
                 </form>
             </div>
@@ -197,7 +204,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function editPromotion(id) {
-            document.getElementById('modalTitle').innerText = 'Cập Nhật Khuyến Mãi';
+            document.getElementById('modalTitle').innerText = 'Sửa khuyến mãi';
             fetch(`/admin/promotions/api/${id}`).then(res => res.json()).then(data => {
                 document.getElementById('maKhuyenMai').value = data.maKhuyenMai;
                 document.getElementById('tenKhuyenMai').value = data.tenKhuyenMai;
@@ -206,6 +213,7 @@
                 document.getElementById('ngayBatDau').value = data.ngayBatDau;
                 document.getElementById('ngayKetThuc').value = data.ngayKetThuc;
                 document.getElementById('poster').value = data.poster || '';
+                document.getElementById('maCode').value = data.maCode || '';
                 document.getElementById('moTa').value = data.moTa || '';
                 document.getElementById('trangThaiKhuyenMai').value = data.trangThaiKhuyenMai;
                 document.getElementById('loaiTaiKhoanToiThieu').value = data.loaiTaiKhoanToiThieu;
@@ -216,7 +224,7 @@
             });
         }
         function resetForm() {
-            document.getElementById('modalTitle').innerText = 'Thêm Khuyến Mãi Mới';
+            document.getElementById('modalTitle').innerText = 'Thêm khuyến mãi';
             document.getElementById('maKhuyenMai').value = '';
             document.getElementById('tenKhuyenMai').value = '';
             document.getElementById('phanTramGiam').value = '';
@@ -224,6 +232,7 @@
             document.getElementById('ngayBatDau').value = '';
             document.getElementById('ngayKetThuc').value = '';
             document.getElementById('poster').value = '';
+            document.getElementById('maCode').value = '';
             document.getElementById('moTa').value = '';
             document.getElementById('trangThaiKhuyenMai').value = 'HoatDong';
             document.getElementById('loaiTaiKhoanToiThieu').value = 'Thuong';
@@ -251,7 +260,7 @@
 
                 const prevLi = document.createElement('li');
                 prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
-                prevLi.innerHTML = `<a class="page-link" href="#">&laquo;</a>`;
+                prevLi.innerHTML = `<a class="page-link" href="#"><i class="bi bi-chevron-left" aria-hidden="true"></i><span class="visually-hidden">Trang trước</span></a>`;
                 prevLi.onclick = (e) => { e.preventDefault(); if (currentPage > 1) { currentPage--; renderTable(); } };
                 paginationControls.appendChild(prevLi);
 
@@ -265,7 +274,7 @@
 
                 const nextLi = document.createElement('li');
                 nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
-                nextLi.innerHTML = `<a class="page-link" href="#">&raquo;</a>`;
+                nextLi.innerHTML = `<a class="page-link" href="#"><i class="bi bi-chevron-right" aria-hidden="true"></i><span class="visually-hidden">Trang sau</span></a>`;
                 nextLi.onclick = (e) => { e.preventDefault(); if (currentPage < totalPages) { currentPage++; renderTable(); } };
                 paginationControls.appendChild(nextLi);
             }
@@ -287,7 +296,7 @@
                 borderRadius: '16px'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    window.location.href = url;
+                    postTo(url); // POST kèm CSRF token
                 }
             });
         }

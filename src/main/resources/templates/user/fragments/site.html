@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!-- ============ Thanh điều hướng khách hàng ============ -->
+<!-- active: home | showing | upcoming | online | events | promotions | about | '' -->
+<header th:fragment="nav(active)" class="s-nav" id="siteNav"
+        th:attr="data-auth=${#authorization.expression('isAuthenticated()')}">
+    <a class="s-skip" href="#main">Bỏ qua điều hướng</a>
+    <div class="s-nav__bar">
+        <a class="s-brand" th:href="@{/}" aria-label="Cinema All Star, trang chủ">Cinema <b>All Star</b></a>
+
+        <button class="s-burger" type="button" aria-controls="siteCollapse" aria-expanded="false" aria-label="Mở menu">
+            <i class="bi bi-list" aria-hidden="true"></i>
+            <span class="s-bell__count" hidden sec:authorize="isAuthenticated()"></span>
+        </button>
+
+        <div class="s-collapse" id="siteCollapse">
+            <nav class="s-menu" aria-label="Điều hướng chính">
+                <a class="s-menu__link" th:href="@{/}" th:attr="aria-current=${active == 'home'} ? 'page' : null">Trang chủ</a>
+
+                <div class="s-drop" id="movieDrop">
+                    <button class="s-menu__link" type="button" aria-expanded="false" aria-controls="movieDropPanel"
+                            th:attr="aria-current=${active == 'showing' or active == 'upcoming'} ? 'page' : null">
+                        Phim <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div class="s-drop__panel" id="movieDropPanel">
+                        <a class="s-drop__item" th:href="@{/movies/showing}" th:attr="aria-current=${active == 'showing'} ? 'page' : null">
+                            <span>
+                                <span class="s-drop__name">Phim đang chiếu</span>
+                                <span class="s-drop__hint">Có suất chiếu tại rạp, đặt vé ngay</span>
+                            </span>
+                            <span class="s-drop__thumbs" data-thumbs="dangChieu" aria-hidden="true"></span>
+                        </a>
+                        <a class="s-drop__item" th:href="@{/movies/coming-soon}" th:attr="aria-current=${active == 'upcoming'} ? 'page' : null">
+                            <span>
+                                <span class="s-drop__name">Phim sắp chiếu</span>
+                                <span class="s-drop__hint">Lịch khởi chiếu những tuần tới</span>
+                            </span>
+                            <span class="s-drop__thumbs" data-thumbs="sapChieu" aria-hidden="true"></span>
+                        </a>
+                        <hr class="s-drop__rule">
+                        <a class="s-drop__item" th:href="@{/phim-online}" th:attr="aria-current=${active == 'online'} ? 'page' : null">
+                            <span>
+                                <span class="s-drop__name">Phim online</span>
+                                <span class="s-drop__hint">Xem ngay trên trình duyệt</span>
+                            </span>
+                            <span class="s-drop__thumbs" data-thumbs="online" aria-hidden="true"></span>
+                        </a>
+                    </div>
+                </div>
+
+                <a class="s-menu__link" th:href="@{/events}" th:attr="aria-current=${active == 'events'} ? 'page' : null">Sự kiện</a>
+                <a class="s-menu__link" th:href="@{/khuyen-mai}" th:attr="aria-current=${active == 'promotions'} ? 'page' : null">Khuyến mãi</a>
+                <a class="s-menu__link" th:href="@{/phim-online}" th:attr="aria-current=${active == 'online'} ? 'page' : null">Phim online</a>
+                <a class="s-menu__link" th:href="@{/about}" th:attr="aria-current=${active == 'about'} ? 'page' : null">Giới thiệu</a>
+            </nav>
+
+            <div class="s-account">
+                <th:block sec:authorize="!isAuthenticated()">
+                    <a class="s-btn s-btn--ghost s-btn--sm" th:href="@{/login}">Đăng nhập</a>
+                    <a class="s-btn s-btn--primary s-btn--sm" th:href="@{/register}">Đăng ký</a>
+                </th:block>
+
+                <!-- Chuông thông báo: số chưa đọc và danh sách được tải từ /api/notifications -->
+                <div class="s-acct s-bell" id="bellMenu" sec:authorize="isAuthenticated()">
+                    <button class="s-bell__btn" type="button" aria-expanded="false" aria-controls="bellPanel" aria-label="Thông báo">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                        <span class="s-bell__count" hidden></span>
+                    </button>
+                    <div class="s-acct__panel s-bell__panel" id="bellPanel">
+                        <div class="s-bell__head">
+                            <strong>Thông báo</strong>
+                            <form th:action="@{/notifications/read-all}" method="post">
+                                <button class="s-bell__all" type="submit">Đánh dấu đã đọc hết</button>
+                            </form>
+                        </div>
+                        <div class="s-bell__list" id="bellList">
+                            <p class="s-bell__empty">Chưa có thông báo nào.</p>
+                        </div>
+                        <a class="s-acct__item s-bell__more" th:href="@{/notifications}">Xem tất cả thông báo</a>
+                    </div>
+                </div>
+
+                <div class="s-acct" id="acctMenu" sec:authorize="isAuthenticated()">
+                    <button class="s-acct__btn" type="button" aria-expanded="false" aria-controls="acctPanel">
+                        <span class="s-acct__avatar" aria-hidden="true"
+                              th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 1))}">A</span>
+                        <span class="s-acct__name" sec:authentication="name">email</span>
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div class="s-acct__panel" id="acctPanel">
+                        <div class="s-acct__who">
+                            <small>Đang đăng nhập</small>
+                            <span sec:authentication="name">email</span>
+                        </div>
+                        <a class="s-acct__item" th:href="@{/profile}"><i class="bi bi-person" aria-hidden="true"></i>Hồ sơ của tôi</a>
+                        <a class="s-acct__item" th:href="@{/user/history}"><i class="bi bi-ticket-perforated" aria-hidden="true"></i>Lịch sử đặt vé</a>
+                        <a class="s-acct__item" th:href="@{/notifications}"><i class="bi bi-bell" aria-hidden="true"></i>Thông báo</a>
+                        <a class="s-acct__item" th:href="@{/profile#secTitle}"><i class="bi bi-shield-lock" aria-hidden="true"></i>Đổi mật khẩu</a>
+                        <a class="s-acct__item" th:href="@{/admin/dashboard}" sec:authorize="hasRole('Admin')"><i class="bi bi-speedometer2" aria-hidden="true"></i>Trang quản trị</a>
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="s-acct__item s-acct__item--out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Đăng xuất</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        var nav = document.getElementById('siteNav');
+        if (!nav || nav.dataset.ready) return;
+        nav.dataset.ready = '1';
+
+        var hoverable = window.matchMedia('(hover: hover) and (min-width: 981px)');
+
+        function setup(root) {
+            if (!root) return null;
+            var btn = root.querySelector('button[aria-expanded]');
+            var timer;
+            function open() { clearTimeout(timer); closeAll(root); root.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); }
+            function close() { root.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+            btn.addEventListener('click', function (e) { e.stopPropagation(); root.classList.contains('is-open') ? close() : open(); });
+            root.addEventListener('mouseenter', function () { if (hoverable.matches) open(); });
+            root.addEventListener('mouseleave', function () { if (hoverable.matches) timer = setTimeout(close, 160); });
+            root.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && root.classList.contains('is-open')) { close(); btn.focus(); }
+                if (e.key === 'ArrowDown' && root.classList.contains('is-open')) {
+                    var items = root.querySelectorAll('.s-drop__item, .s-acct__item');
+                    var i = Array.prototype.indexOf.call(items, document.activeElement);
+                    if (items.length) { e.preventDefault(); items[Math.min(i + 1, items.length - 1)].focus(); }
+                }
+                if (e.key === 'ArrowUp' && root.classList.contains('is-open')) {
+                    var items2 = root.querySelectorAll('.s-drop__item, .s-acct__item');
+                    var j = Array.prototype.indexOf.call(items2, document.activeElement);
+                    if (j > 0) { e.preventDefault(); items2[j - 1].focus(); }
+                }
+            });
+            root.addEventListener('focusout', function (e) { if (!root.contains(e.relatedTarget) && hoverable.matches) close(); });
+            return { root: root, close: close };
+        }
+        var menus = [setup(document.getElementById('movieDrop')), setup(document.getElementById('bellMenu')), setup(document.getElementById('acctMenu'))].filter(Boolean);
+        function closeAll(except) { menus.forEach(function (m) { if (m.root !== except) m.close(); }); }
+        document.addEventListener('click', function (e) { if (!nav.contains(e.target)) closeAll(); });
+
+        var burger = nav.querySelector('.s-burger');
+        burger.addEventListener('click', function () {
+            var open = nav.classList.toggle('is-mobile-open');
+            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            burger.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
+            burger.querySelector('i').className = open ? 'bi bi-x-lg' : 'bi bi-list';
+        });
+
+        // Thông báo: đếm chưa đọc khi tải trang và mỗi phút; danh sách vẽ lại khi mở chuông
+        var bell = document.getElementById('bellMenu');
+        if (bell) {
+            var ICON = { DatVe: 'bi-ticket-perforated', ThanhToan: 'bi-check2-circle', Huy: 'bi-x-circle', HoanTien: 'bi-arrow-counterclockwise', SoatVe: 'bi-door-open', HangThanhVien: 'bi-award' };
+            var list = document.getElementById('bellList');
+            var bellBtn = bell.querySelector('.s-bell__btn');
+            function paint(data) {
+                var n = data.unread || 0;
+                document.querySelectorAll('.s-bell__count').forEach(function (el) {
+                    el.hidden = n === 0;
+                    el.textContent = n > 9 ? '9+' : String(n);
+                });
+                bellBtn.setAttribute('aria-label', n ? 'Thông báo, ' + n + ' chưa đọc' : 'Thông báo');
+                if (!data.items) return;
+                list.textContent = '';
+                if (!data.items.length) {
+                    var p = document.createElement('p'); p.className = 's-bell__empty'; p.textContent = 'Chưa có thông báo nào.';
+                    list.appendChild(p); return;
+                }
+                data.items.forEach(function (it) {
+                    var a = document.createElement('a');
+                    a.className = 's-acct__item s-bell__item' + (it.read ? '' : ' is-unread');
+                    a.href = '/notifications/' + it.id + '/open';
+                    var i = document.createElement('i'); i.className = 'bi ' + (ICON[it.type] || 'bi-bell'); i.setAttribute('aria-hidden', 'true');
+                    var box = document.createElement('span'); box.className = 's-bell__text';
+                    var t = document.createElement('strong'); t.textContent = it.title;
+                    var b = document.createElement('span'); b.textContent = it.body || '';
+                    var time = document.createElement('time'); time.dateTime = it.iso; time.title = it.time; time.textContent = it.ago;
+                    box.appendChild(t); box.appendChild(b); box.appendChild(time);
+                    if (!it.read) { var sr = document.createElement('span'); sr.className = 's-sr'; sr.textContent = 'Chưa đọc. '; box.insertBefore(sr, t); }
+                    a.appendChild(i); a.appendChild(box); list.appendChild(a);
+                });
+            }
+            function load() {
+                fetch('/api/notifications', { headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { var ct = r.headers.get('content-type') || ''; return (r.ok && !r.redirected && ct.indexOf('application/json') > -1) ? r.json() : null; })
+                    .then(function (d) { if (d) paint(d); })
+                    .catch(function () {});
+            }
+            load();
+            bellBtn.addEventListener('click', load);
+            bell.addEventListener('mouseenter', function () { if (hoverable.matches) load(); });
+            setInterval(function () { if (!document.hidden) load(); }, 60000);
+        }
+
+        // Ảnh poster nhỏ trong menu Phim: chỉ tải khi đã đăng nhập (API yêu cầu đăng nhập)
+        if (nav.dataset.auth === 'true') {
+            fetch('/api/movies/mega-menu', { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { var t = r.headers.get('content-type') || ''; return (r.ok && !r.redirected && t.indexOf('application/json') > -1) ? r.json() : null; })
+                .then(function (data) {
+                    if (!data) return;
+                    nav.querySelectorAll('[data-thumbs]').forEach(function (slot) {
+                        (data[slot.dataset.thumbs] || []).filter(function (m) { return m.poster; }).slice(0, 3).forEach(function (m) {
+                            var img = new Image(); img.src = m.poster; img.alt = ''; img.loading = 'lazy'; slot.appendChild(img);
+                        });
+                    });
+                })
+                .catch(function () {});
+        }
+    })();
+    </script>
+</header>
+
+<!-- ============ Chân trang ============ -->
+<footer th:fragment="footer" class="s-foot">
+    <div class="s-wrap">
+        <div class="s-foot__grid">
+            <div class="s-foot__brand">
+                <div class="s-foot__mark">Cinema <b>All Star</b></div>
+                <p class="s-foot__about">Hệ thống rạp chiếu phim Cinema All Star. Đặt vé tại rạp hoặc xem phim online ngay trên trình duyệt.</p>
+            </div>
+            <div>
+                <h2 class="s-foot__title">Phim</h2>
+                <ul>
+                    <li><a th:href="@{/movies/showing}">Phim đang chiếu</a></li>
+                    <li><a th:href="@{/movies/coming-soon}">Phim sắp chiếu</a></li>
+                    <li><a th:href="@{/phim-online}">Phim online</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2 class="s-foot__title">Khám phá</h2>
+                <ul>
+                    <li><a th:href="@{/events}">Sự kiện</a></li>
+                    <li><a th:href="@{/khuyen-mai}">Khuyến mãi</a></li>
+                    <li><a th:href="@{/about}">Giới thiệu</a></li>
+                    <li><a th:href="@{/user/history}">Lịch sử đặt vé</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2 class="s-foot__title">Rạp</h2>
+                <div class="s-foot__venue">
+                    <strong>All Star HUIT</strong>
+                    140 Lê Trọng Tấn, Tây Thạnh, Tân Phú, TP. HCM<br>
+                    <a href="tel:02838161673">028 3816 1673</a>
+                </div>
+                <div class="s-foot__venue">
+                    <strong>All Star Center</strong>
+                    Trường Chinh, Tân Bình, TP. HCM<br>
+                    <a href="tel:19006060">1900 6060</a>
+                </div>
+            </div>
+        </div>
+        <div class="s-foot__base">
+            <span>&copy; 2024–2026 Cinema All Star</span>
+            <a th:href="@{/about}">Về Cinema All Star</a>
+        </div>
+    </div>
+</footer>
+
+<!-- ============ Vé ưu đãi (state: live | soon | over) ============ -->
+<article th:fragment="ticket(p, state)" class="s-ticket" th:classappend="${state == 'over'} ? 'is-over'"
+         th:attr="data-search=${p.tenKhuyenMai}">
+    <div class="s-ticket__body">
+        <span class="s-ticket__state s-ticket__state--live" th:if="${state == 'live'}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Đang áp dụng</span>
+        <span class="s-ticket__state s-ticket__state--soon" th:if="${state == 'soon'}"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Sắp diễn ra</span>
+        <span class="s-ticket__state" th:if="${state == 'over'}"><i class="bi bi-x-circle" aria-hidden="true"></i>Đã kết thúc</span>
+        <h3 class="s-ticket__name" th:text="${p.tenKhuyenMai}">Tên ưu đãi</h3>
+        <div class="s-ticket__facts">
+            <span th:if="${p.ngayBatDau != null or p.ngayKetThuc != null}">Thời gian
+                <b th:text="${p.ngayBatDau != null} ? ${#temporals.format(p.ngayBatDau, 'dd/MM/yyyy')} : '...'"></b>
+                đến <b th:text="${p.ngayKetThuc != null} ? ${#temporals.format(p.ngayKetThuc, 'dd/MM/yyyy')} : 'khi hết lượt'"></b>
+            </span>
+            <span th:switch="${p.loaiTaiKhoanToiThieu != null} ? ${p.loaiTaiKhoanToiThieu.name()} : 'Thuong'">
+                <th:block th:case="'VIP'">Thành viên hạng <b>VIP</b> trở lên</th:block>
+                <th:block th:case="'VIP_Pro'">Thành viên hạng <b>VIP Pro</b></th:block>
+                <th:block th:case="*">Mọi hạng thành viên</th:block>
+            </span>
+            <span th:if="${state != 'over' and p.soLuong != null}">Còn <b th:text="${p.soLuong}">20</b> lượt dùng</span>
+        </div>
+        <details class="s-ticket__more" th:if="${p.moTa != null and p.moTa != ''}">
+            <summary>Điều kiện và chi tiết <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+            <p th:text="${p.moTa}">Mô tả</p>
+        </details>
+    </div>
+    <div class="s-ticket__stub">
+        <span class="s-ticket__pct" th:text="${p.phanTramGiam != null} ? ${#numbers.formatDecimal(p.phanTramGiam, 1, 0)} : '0'">10</span>
+        <span class="s-ticket__off">% giảm giá vé</span>
+    </div>
+</article>
+
+<!-- ============ Tiện ích dùng chung ============ -->
+<!-- Ảnh ngang của phim: khung hình trailer YouTube; không có trailer thì dùng poster (làm mờ bằng CSS qua .is-poster) -->
+<th:block th:fragment="backdrop(m, cls)"
+          th:with="hi=${@media.backdrop(m.trailer)}, lo=${@media.backdropLow(m.trailer)}">
+    <img th:if="${hi != null}" th:class="${cls}" th:src="${hi}" th:attr="data-low=${lo}" alt="" loading="lazy" decoding="async"
+         onload="if(this.naturalWidth&lt;200&amp;&amp;this.dataset.low&amp;&amp;this.src!==this.dataset.low){this.src=this.dataset.low}"
+         onerror="if(this.dataset.low&amp;&amp;this.src!==this.dataset.low){this.src=this.dataset.low}">
+    <img th:if="${hi == null and m.poster != null and m.poster != ''}" th:class="${cls} + ' is-poster'" th:src="${m.poster}" alt="" loading="lazy" decoding="async">
+    <span th:if="${hi == null and (m.poster == null or m.poster == '')}" th:class="${cls} + ' is-empty'"></span>
+</th:block>
+
+<!-- Thẻ poster kiểu streaming: hover/focus mở lớp thông tin ngay trong khung, không đẩy bố cục -->
+<article th:fragment="peek(m, mode)" class="s-peek">
+    <a class="s-peek__frame" th:href="@{${mode == 'online' ? '/watch/' + m.maPhim : '/movies/detail/' + m.maPhim}}"
+       th:attr="aria-label=(${mode == 'online'} ? 'Xem ' : 'Chi tiết ') + ${m.tenPhim}">
+        <img th:if="${m.poster != null and m.poster != ''}" th:src="${m.poster}" alt="" loading="lazy" decoding="async">
+        <span class="s-noimg" th:unless="${m.poster != null and m.poster != ''}"><i class="bi bi-film" aria-hidden="true"></i></span>
+        <span class="s-peek__info" aria-hidden="true">
+            <span class="s-peek__name" th:text="${m.tenPhim}">Tên phim</span>
+            <span class="s-peek__facts">
+                <span class="s-tag s-tag--age" th:text="${m.doTuoi != null and m.doTuoi > 0} ? 'T' + ${m.doTuoi} : 'P'">P</span>
+                <span th:if="${m.thoiLuong != null}" th:text="${m.thoiLuong} + ' phút'">120 phút</span>
+            </span>
+            <span class="s-peek__genre" th:if="${m.dsTheLoai != null and !#lists.isEmpty(m.dsTheLoai)}"
+                  th:text="${#strings.listJoin(m.dsTheLoai.![tenLoai], ', ')}">Hài</span>
+        </span>
+    </a>
+    <div class="s-peek__below">
+        <a class="s-peek__title" th:href="@{${mode == 'online' ? '/watch/' + m.maPhim : '/movies/detail/' + m.maPhim}}" th:text="${m.tenPhim}">Tên phim</a>
+        <a class="s-peek__act" th:if="${mode == 'showing'}" th:href="@{'/book/' + ${m.maPhim}}"
+           th:attr="aria-label='Đặt vé ' + ${m.tenPhim}"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></a>
+        <span class="s-peek__act is-play" th:if="${mode == 'online'}" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+    </div>
+</article>
+
+<!-- Nút cuộn cho rail: gắn cạnh tiêu đề, điều khiển rail có id tương ứng -->
+<div th:fragment="railnav(target)" class="s-railnav" role="group" aria-label="Cuộn danh sách">
+    <button class="s-railnav__btn" type="button" th:attr="data-rail=${target},data-dir='-1'" aria-label="Lùi"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+    <button class="s-railnav__btn" type="button" th:attr="data-rail=${target},data-dir='1'" aria-label="Tiến"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+</div>
+
+<!-- QR soát vé: nội dung là đường dẫn có mã đã ký; vẽ ở trình duyệt bằng qrcode-generator (cần nạp script CDN) -->
+<!-- QR soát vé; ẩn với đơn đang chờ chuyển khoản để không nhầm với mã VietQR thanh toán -->
+<div th:fragment="qr(t)" class="s-qr" th:if="${t.qrToken != null and !(t.trangThai == 'ChoThanhToan' and t.phuongThuc == 'ChuyenKhoan')}">
+    <div class="s-qr__img" th:attr="data-qr=${t.qrUrl}" role="img" aria-label="Mã QR soát vé"></div>
+    <div class="s-qr__text">
+        <p class="s-qr__label" th:text="${t.ngayCheckIn != null} ? ('Đã vào rạp lúc ' + ${t.ngayCheckIn}) : (${t.trangThai == 'ChoThanhToan'} ? 'Trả tiền tại quầy: nhân viên quét mã này để thu tiền và soát vé' : 'Xuất trình mã này khi vào phòng chiếu')">Xuất trình mã này khi vào phòng chiếu</p>
+        <code class="s-qr__code" th:text="${t.qrToken}">AS36.0000</code>
+    </div>
+</div>
+
+<!-- Thanh tiến trình đặt vé: step = 2 (chọn ghế) hoặc 3 (thanh toán) -->
+<ol th:fragment="journey(step)" class="s-journey" aria-label="Các bước đặt vé">
+    <li class="is-done"><span class="s-journey__n" aria-hidden="true"><i class="bi bi-check-lg"></i></span>Chọn suất</li>
+    <li th:classappend="${step == 2} ? 'is-now' : (${step > 2} ? 'is-done')" th:attr="aria-current=${step == 2} ? 'step'">
+        <span class="s-journey__n" aria-hidden="true"><i th:if="${step > 2}" class="bi bi-check-lg"></i><th:block th:unless="${step > 2}">2</th:block></span>Chọn ghế</li>
+    <li th:classappend="${step == 3} ? 'is-now' : (${step > 3} ? 'is-done')" th:attr="aria-current=${step == 3} ? 'step'">
+        <span class="s-journey__n" aria-hidden="true"><i th:if="${step > 3}" class="bi bi-check-lg"></i><th:block th:unless="${step > 3}">3</th:block></span>Thanh toán</li>
+    <li th:classappend="${step == 4} ? 'is-now'" th:attr="aria-current=${step == 4} ? 'step'"><span class="s-journey__n" aria-hidden="true">4</span>Nhận vé</li>
+</ol>
+
+<script th:fragment="scripts">
+    // API chỉ trả JSON khi đã đăng nhập; khách nhận trang đăng nhập (HTML) thì trả null
+    function apiJson(res) {
+        var type = res.headers.get('content-type') || '';
+        if (!res.ok || res.redirected || type.indexOf('application/json') === -1) return null;
+        return res.json();
+    }
+    // Lớp thông tin trên poster chỉ ẩn sẵn khi JS chạy (không có JS thì luôn hiện)
+    document.querySelectorAll('.s-rail--peek').forEach(function (r) { r.classList.add('is-ready'); });
+    // Vẽ QR cho mọi phần tử [data-qr] trong root (gọi lại sau khi chèn nội dung động, ví dụ hộp thoại vé)
+    window.renderQr = function (root) {
+        if (typeof qrcode !== 'function') return;
+        (root || document).querySelectorAll('[data-qr]:not([data-qr-done])').forEach(function (el) {
+            var qr = qrcode(0, 'M');
+            qr.addData(el.dataset.qr);
+            qr.make();
+            el.innerHTML = qr.createSvgTag(4, 0);
+            el.setAttribute('data-qr-done', '');
+        });
+    };
+    window.renderQr(document);
+    // Nút cuộn rail: một bước bằng ~85% chiều rộng rail; tự tắt ở hai đầu
+    document.querySelectorAll('.s-railnav__btn[data-rail]').forEach(function (btn) {
+        var rail = document.getElementById(btn.dataset.rail);
+        if (!rail) { btn.hidden = true; return; }
+        function sync() {
+            var max = rail.scrollWidth - rail.clientWidth - 2;
+            btn.disabled = btn.dataset.dir === '-1' ? rail.scrollLeft <= 2 : rail.scrollLeft >= max;
+            btn.closest('.s-railnav').hidden = max <= 0;
+        }
+        btn.addEventListener('click', function () {
+            var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            rail.scrollBy({ left: +btn.dataset.dir * rail.clientWidth * 0.85, behavior: reduce ? 'auto' : 'smooth' });
+        });
+        rail.addEventListener('scroll', sync, { passive: true });
+        window.addEventListener('resize', sync);
+        sync();
+    });
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+</script>
+
+</body>
+</html>

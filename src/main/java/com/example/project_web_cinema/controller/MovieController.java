@@ -15,10 +15,13 @@ public class MovieController {
 
     private final MovieRepository movieRepository;
     private final VideoRepository videoRepository;
+    private final com.example.project_web_cinema.service.ReviewService reviewService;
 
-    public MovieController(MovieRepository movieRepository, VideoRepository videoRepository) {
+    public MovieController(MovieRepository movieRepository, VideoRepository videoRepository,
+            com.example.project_web_cinema.service.ReviewService reviewService) {
         this.movieRepository = movieRepository;
         this.videoRepository = videoRepository;
+        this.reviewService = reviewService;
     }
 
     // Trang danh sách Phim Online
@@ -30,17 +33,26 @@ public class MovieController {
 
     // Trang Xem Phim Online
     @GetMapping("/watch/{id}")
-    public String watchMovie(@PathVariable Integer id, Model model) {
+    public String watchMovie(@PathVariable Integer id, Model model,
+            org.springframework.security.core.Authentication auth) {
         Movie movie = movieRepository.findById(id).orElse(null);
         // Kiểm tra phim có tồn tại và đúng trạng thái Online không
         if (movie == null || movie.getTrangThai() != TrangThaiPhim.Online) {
             return "redirect:/phim-online?error=NotFound";
         }
         model.addAttribute("movie", movie);
+        // Ghi nhận đã xem để mở quyền đánh giá phim
+        if (auth != null && auth.isAuthenticated()) {
+            try { reviewService.recordWatch(auth.getName(), id); } catch (Exception ignored) { }
+        }
 
         // Lấy danh sách link Video theo ID Phim (Lấy từ DB thông qua VideoRepository)
         List<Object[]> videos = videoRepository.findVideosByMovieId(id);
         model.addAttribute("videos", videos);
+
+        // Phim online khác để gợi ý xem tiếp
+        model.addAttribute("relatedMovies", movieRepository.findByTrangThai(TrangThaiPhim.Online).stream()
+                .filter(m -> !m.getMaPhim().equals(id)).limit(6).toList());
 
         return "user/watch_movie";
     }

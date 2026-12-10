@@ -1,21 +1,23 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Quản Lý Phòng Chiếu - Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Phòng chiếu - Cinema All Star</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/admin_home.css}">
-    <link rel="stylesheet" th:href="@{/css/admin-common.css}">
+    <link rel="stylesheet" th:href="@{/css/cms.css}">
+        <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <meta name="_csrf_parameter" th:content="${_csrf?.parameterName}">
+    <script th:src="@{/js/csrf.js}"></script>
 </head>
 <body>
     <div class="admin-container">
         <div th:replace="~{admin/sidebar :: sidebar('rooms')}"></div>
-        <div class="w-100 flex-grow-1 d-flex flex-column bg-light">
-            <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 px-4 shadow-sm border-bottom">
-                <h4 class="m-0 fw-bold text-primary"><i class="bi bi-door-open me-2"></i>Quản Lý Phòng Chiếu</h4>
-            </nav>
-            <div class="container-fluid p-4">
+        <div class="admin-main">
+            <header th:replace="~{admin/topbar :: topbar('Rạp và phòng', null, null, 'Phòng chiếu', null)}"></header>
+            <div class="container-fluid">
                 
                 <!-- Tích hợp SweetAlert2 -->
                 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -41,43 +43,53 @@
                 </script>
 
                 <!-- Header hành động -->
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="toolbar">
                     <form th:action="@{/admin/rooms}" method="get" class="d-flex gap-2">
-                        <input type="text" name="search" th:value="${search}" class="form-control" placeholder="Tìm tên phòng hoặc tên rạp...">
-                        <button type="submit" class="btn btn-dark"><i class="bi bi-search"></i> Lọc</button>
-                        <a th:href="@{/admin/rooms}" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i></a>
+                        <input type="text" name="search" th:value="${search}" class="form-control" placeholder="Tên phòng hoặc tên rạp" aria-label="Tìm phòng">
+                        <button type="submit" class="btn btn-dark"><i class="bi bi-search" aria-hidden="true"></i>Tìm</button>
+                        <a th:href="@{/admin/rooms}" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Bỏ lọc</span></a>
                     </form>
-                    <button type="button" class="btn btn-primary fw-bold" data-bs-toggle="modal" data-bs-target="#roomModal" onclick="resetRoomForm()">
-                        <i class="bi bi-plus-circle me-1"></i> Thêm Phòng Chiếu
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#roomModal" onclick="resetRoomForm()">
+                        <i class="bi bi-plus-circle me-1"></i> Thêm phòng chiếu
                     </button>
                 </div>
 
                 <!-- Bảng Dữ Liệu -->
-                <div class="card border-0 shadow-sm table-container">
+                <div class="table-container">
                     <div class="card-body p-0">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-dark">
                                 <tr>
-                                    <th class="ps-4 py-3">Mã Phòng</th>
-                                    <th>Tên Phòng</th>
-                                    <th>Rạp Phim</th>
-                                    <th>Số Lượng Ghế</th>
-                                    <th class="pe-4 text-end">Thao Tác</th>
+                                    <th class="ps-4 py-3">Mã</th>
+                                    <th>Tên phòng</th>
+                                    <th>Rạp</th>
+                                    <th>Loại</th>
+                                    <th>Số ghế</th>
+                                    <th>Trạng thái</th>
+                                    <th class="pe-4 text-end"><span class="visually-hidden">Thao tác</span></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:if="${rooms.empty}">
-                                    <td colspan="5" class="text-center py-4">Không có dữ liệu phòng chiếu</td>
+                                <tr th:if="${rooms.empty}" class="empty-row">
+                                    <td colspan="7">Chưa có phòng chiếu nào khớp tìm kiếm.</td>
                                 </tr>
                                 <tr th:each="r : ${rooms.content}">
-                                    <td class="ps-4 fw-bold text-secondary">#[[${r.maPhong}]]</td>
-                                    <td class="fw-bold text-dark">[[${r.tenPhong}]]</td>
+                                    <td class="cell-id">#[[${r.maPhong}]]</td>
+                                    <td class="fw-semibold">[[${r.tenPhong}]]</td>
                                     <td>[[${r.tenRap}]]</td>
-                                    <td><span class="badge bg-info text-dark">[[${r.soLuongGhe}]] Ghế</span></td>
+                                    <td th:text="${r.loaiPhong}">2D</td>
+                                    <td>[[${r.soLuongGhe}]] ghế<span class="cell-sub" th:if="${r.soGheHong != null and r.soGheHong > 0}" th:text="${r.soGheHong + ' ghế hỏng'}"></span></td>
+                                    <td><span class="badge" th:classappend="${r.trangThai == 'TamNgung' ? 'chip-warn' : 'chip-ok'}" th:text="${r.trangThai == 'TamNgung' ? 'Tạm ngưng' : 'Hoạt động'}">Hoạt động</span></td>
                                     <td class="pe-4 text-end">
                                         <button type="button" class="btn btn-sm btn-outline-primary btn-action me-1" 
-                                                th:attr="onclick='editRoom(' + ${r.maPhong} + ', \'' + ${r.tenPhong} + '\', ' + ${r.soLuongGhe} + ', ' + ${r.maRap} + ')'">
+                                                th:data-id="${r.maPhong}" th:data-name="${r.tenPhong}" th:data-seats="${r.soLuongGhe}" th:data-cinema="${r.maRap}" th:data-type="${r.loaiPhong}" th:data-status="${r.trangThai}"
+                                                onclick="editRoom(this.dataset)">
                                             <i class="bi bi-pencil-square"></i> Sửa
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-light btn-action me-1"
+                                                th:data-id="${r.maPhong}" th:data-name="${r.tenPhong + ', ' + r.tenRap}"
+                                                onclick="openRoomSeats(this.dataset.id, this.dataset.name)">
+                                            <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Ghế
                                         </button>
                                         <a th:href="@{/admin/rooms/delete/{id}(id=${r.maPhong})}" class="btn btn-sm btn-outline-danger btn-action" th:onclick="confirmDeleteAction(event, this.href, 'Xóa phòng chiếu?', 'Bạn có chắc chắn muốn xóa phòng chiếu này không? Mọi ghế và lịch chiếu liên quan có thể bị ảnh hưởng.')">
                                             <i class="bi bi-trash"></i> Xóa
@@ -93,9 +105,9 @@
                 <div class="d-flex justify-content-center mt-4" th:if="${rooms.totalPages > 1}">
                     <nav>
                         <ul class="pagination pagination-sm">
-                            <li class="page-item" th:classappend="${rooms.number == 0 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/rooms(page=${rooms.number}, search=${search})}">&laquo;</a></li>
+                            <li class="page-item" th:classappend="${rooms.number == 0 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/rooms(page=${rooms.number}, search=${search})}"><i class="bi bi-chevron-left" aria-hidden="true"></i><span class="visually-hidden">Trang trước</span></a></li>
                             <li class="page-item" th:each="i : ${#numbers.sequence(1, rooms.totalPages)}" th:classappend="${rooms.number == i - 1 ? 'active' : ''}"><a class="page-link" th:href="@{/admin/rooms(page=${i}, search=${search})}" th:text="${i}"></a></li>
-                            <li class="page-item" th:classappend="${rooms.number == rooms.totalPages - 1 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/rooms(page=${rooms.number + 2}, search=${search})}">&raquo;</a></li>
+                            <li class="page-item" th:classappend="${rooms.number == rooms.totalPages - 1 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/rooms(page=${rooms.number + 2}, search=${search})}"><i class="bi bi-chevron-right" aria-hidden="true"></i><span class="visually-hidden">Trang sau</span></a></li>
                         </ul>
                     </nav>
                 </div>
@@ -107,56 +119,154 @@
     <!-- Modal Thêm/Sửa Phòng Chiếu -->
     <div class="modal fade" id="roomModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-content">
                 <form th:action="@{/admin/rooms/save}" method="post">
-                    <div class="modal-header bg-primary text-white rounded-top-4">
-                        <h5 class="modal-title fw-bold" id="roomModalTitle">Thêm Phòng Chiếu Mới</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="modal-header">
+                        <h2 class="modal-title fw-bold" id="roomModalTitle">Thêm phòng chiếu</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-4">
                         <input type="hidden" id="maPhong" name="maPhong">
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Tên Phòng Chiếu</label>
-                            <input type="text" class="form-control" id="tenPhong" name="tenPhong" required placeholder="VD: P01, P02...">
+                            <label class="form-label fw-bold">Tên phòng</label>
+                            <input type="text" class="form-control" id="tenPhong" name="tenPhong" required placeholder="P01">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Thuộc Rạp Phim</label>
+                            <label class="form-label fw-bold">Thuộc rạp</label>
                             <select class="form-select" id="maRap" name="maRap" required>
-                                <option value="">-- Chọn Rạp --</option>
+                                <option value="">Chọn rạp</option>
                                 <option th:each="c : ${cinemas}" th:value="${c.maRap}" th:text="${c.tenRap}"></option>
                             </select>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Số Lượng Ghế</label>
+                            <label class="form-label fw-bold">Số lượng ghế</label>
                             <input type="number" min="1" class="form-control" id="soLuongGhe" name="soLuongGhe" required>
                         </div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label for="loaiPhong" class="form-label fw-bold">Loại phòng</label>
+                                <select class="form-select" id="loaiPhong" name="loaiPhong">
+                                    <option value="2D">2D</option>
+                                    <option value="3D">3D</option>
+                                    <option value="IMAX">IMAX</option>
+                                    <option value="4DX">4DX</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label for="trangThaiPhong" class="form-label fw-bold">Trạng thái</label>
+                                <select class="form-select" id="trangThaiPhong" name="trangThai">
+                                    <option value="HoatDong">Hoạt động</option>
+                                    <option value="TamNgung">Tạm ngưng</option>
+                                </select>
+                            </div>
+                        </div>
+                        <small class="field-hint d-block mt-2">Phòng tạm ngưng không nhận đặt vé và không xếp được suất chiếu mới.</small>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-primary fw-bold"><i class="bi bi-floppy me-1"></i> Lưu Phòng Chiếu</button>
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Lưu phòng chiếu</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 
+    <div class="modal fade" id="roomSeatModal" tabindex="-1" aria-labelledby="roomSeatTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h2 class="modal-title" id="roomSeatTitle">Ghế trong phòng</h2>
+                        <p class="field-hint mb-0" id="roomSeatSub"></p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="screen-bar" aria-hidden="true">Màn hình</div>
+                    <p class="chart-state seat-state" id="roomSeatState">Đang tải sơ đồ ghế…</p>
+                    <div id="roomSeatGrid" class="seat-map"></div>
+                    <div class="seat-legend">
+                        <span><i class="seat-dot"></i>Đang bán</span>
+                        <span><i class="seat-dot is-broken"></i>Hỏng, không bán</span>
+                        <span><i class="seat-dot is-vip"></i>Ghế VIP</span>
+                    </div>
+                    <p class="field-hint mt-3 mb-0">Bấm vào ghế để đánh dấu hỏng hoặc mở bán lại. Vé đã bán cho ghế đó trước khi đánh dấu vẫn còn hiệu lực.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        function editRoom(maPhong, tenPhong, soLuongGhe, maRap) {
-            document.getElementById('roomModalTitle').innerText = 'Cập Nhật Phòng Chiếu';
-            document.getElementById('maPhong').value = maPhong;
-            document.getElementById('tenPhong').value = tenPhong;
-            document.getElementById('soLuongGhe').value = soLuongGhe;
-            document.getElementById('maRap').value = maRap;
+        function editRoom(d) {
+            document.getElementById('roomModalTitle').innerText = 'Sửa phòng chiếu';
+            document.getElementById('maPhong').value = d.id;
+            document.getElementById('tenPhong').value = d.name || '';
+            document.getElementById('soLuongGhe').value = d.seats || '';
+            document.getElementById('maRap').value = d.cinema || '';
+            document.getElementById('loaiPhong').value = d.type || '2D';
+            document.getElementById('trangThaiPhong').value = d.status || 'HoatDong';
             new bootstrap.Modal(document.getElementById('roomModal')).show();
         }
         function resetRoomForm() {
-            document.getElementById('roomModalTitle').innerText = 'Thêm Phòng Chiếu Mới';
+            document.getElementById('roomModalTitle').innerText = 'Thêm phòng chiếu';
             document.getElementById('maPhong').value = '';
             document.getElementById('tenPhong').value = '';
             document.getElementById('soLuongGhe').value = '';
             document.getElementById('maRap').value = '';
+            document.getElementById('loaiPhong').value = '2D';
+            document.getElementById('trangThaiPhong').value = 'HoatDong';
         }
+
+        // Sơ đồ ghế của phòng: bấm một ghế để đánh dấu hỏng hoặc sửa xong
+        function openRoomSeats(roomId, label) {
+            const grid = document.getElementById('roomSeatGrid');
+            const state = document.getElementById('roomSeatState');
+            document.getElementById('roomSeatSub').textContent = label || '';
+            grid.replaceChildren(); state.textContent = 'Đang tải sơ đồ ghế…'; state.hidden = false;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('roomSeatModal')).show();
+            fetch(`/admin/rooms/${roomId}/seats`)
+                .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+                .then(seats => {
+                    if (!seats.length) { state.textContent = 'Phòng này chưa có ghế nào.'; return; }
+                    state.hidden = true;
+                    const rows = {};
+                    seats.forEach(s => {
+                        const m = /^([A-Za-z]+)(\d+)$/.exec(s.soGhe || '');
+                        const r = m ? m[1].toUpperCase() : '?';
+                        (rows[r] = rows[r] || []).push(Object.assign({ n: m ? +m[2] : 0 }, s));
+                    });
+                    Object.keys(rows).sort().forEach(r => {
+                        const line = document.createElement('div'); line.className = 'seat-row';
+                        const tag = document.createElement('span'); tag.className = 'seat-row-tag'; tag.textContent = r; tag.setAttribute('aria-hidden', 'true');
+                        line.appendChild(tag);
+                        rows[r].sort((a, b) => a.n - b.n).forEach(s => {
+                            const b = document.createElement('button');
+                            b.type = 'button'; b.className = 'seat seat-btn'; b.textContent = s.soGhe; b.dataset.type = s.loaiGhe;
+                            const paint = st => {
+                                const broken = st === 'Hong';
+                                b.classList.toggle('is-broken', broken);
+                                b.setAttribute('aria-pressed', String(broken));
+                                b.title = `${s.soGhe}, ${s.loaiGhe}, ${broken ? 'đang hỏng, bấm để mở bán lại' : 'đang bán, bấm để đánh dấu hỏng'}`;
+                            };
+                            paint(s.trangThai);
+                            b.addEventListener('click', () => {
+                                b.disabled = true;
+                                fetch(`/admin/rooms/${roomId}/seats/${s.maGhe}/toggle`, { method: 'POST', headers: csrfHeaders() })
+                                    .then(res => res.json().then(j => { if (!res.ok) throw new Error(j.message || res.status); return j; }))
+                                    .then(j => { s.trangThai = j.trangThai; paint(j.trangThai); roomSeatsChanged = true; })
+                                    .catch(err => Swal.fire('Không đổi được trạng thái ghế', String(err.message || err), 'error'))
+                                    .finally(() => { b.disabled = false; });
+                            });
+                            line.appendChild(b);
+                        });
+                        grid.appendChild(line);
+                    });
+                })
+                .catch(() => { state.textContent = 'Không tải được sơ đồ ghế. Đóng và thử lại.'; state.hidden = false; });
+        }
+        let roomSeatsChanged = false;
+        document.getElementById('roomSeatModal').addEventListener('hidden.bs.modal', () => { if (roomSeatsChanged) location.reload(); });
 
         function confirmDeleteAction(event, url, titleText, messageText) {
             event.preventDefault();
@@ -172,7 +282,7 @@
                 borderRadius: '16px'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    window.location.href = url;
+                    postTo(url); // POST kèm CSRF token
                 }
             });
         }

@@ -1,28 +1,49 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Thanh Toán Thành Công</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đặt Vé Thành Công - Cinema All Star</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
-<body class="bg-light">
-    <div th:replace="~{user/home :: nav}"></div>
-    
-    <div class="container py-5 text-center">
-        <div class="card border-0 shadow-sm rounded-4 p-5 mx-auto" style="max-width: 600px;">
-            <i class="bi bi-check-circle-fill text-success" style="font-size: 5rem;"></i>
-            <h2 class="fw-bold mt-3 text-dark">Thanh Toán Hoàn Tất!</h2>
-            <p class="text-muted fs-5">Cảm ơn bạn đã đặt vé tại Cinema All Star.</p>
-            <p class="fw-bold bg-light p-3 rounded-3 text-danger border">Mã Đơn Đặt Vé: #<span th:text="${orderId}"></span></p>
-            <p class="small text-muted mb-4">Mã vé QR Code đã được cập nhật vào tài khoản của bạn.</p>
-            
-            <div class="d-flex gap-3 justify-content-center">
-                <a th:href="@{/}" class="btn btn-outline-dark fw-bold px-4 rounded-pill">Về Trang Chủ</a>
-                <a th:href="@{/user/history}" class="btn btn-danger fw-bold px-4 rounded-pill shadow-sm">Xem Lịch Sử Vé</a>
+<body class="site">
+<header th:replace="~{user/fragments/site :: nav('')}"></header>
+
+<main id="main" class="s-buy" th:with="t=${booking}, paid=${booking.trangThai == 'DaThanhToan'}">
+    <div class="s-wrap s-done">
+        <div class="s-done__head">
+            <ol th:replace="~{user/fragments/site :: journey(4)}"></ol>
+            <h1 class="s-hall__title" th:text="${paid} ? 'Đặt vé thành công' : (${t.trangThai == 'Huy'} ? 'Đơn đã hủy' : 'Đã giữ ghế, trả tiền tại quầy')">Đặt vé thành công</h1>
+            <p class="s-lede" th:text="${paid} ? 'Vé đã được lưu trong tài khoản. Đến rạp, xuất trình mã QR bên dưới khi vào phòng chiếu.' : (${t.trangThai == 'Huy'} ? 'Đơn không còn hiệu lực, ghế đã được mở bán lại.' : 'Đến quầy vé trước giờ chiếu ít nhất ' + ${cutoffMinutes} + ' phút để trả tiền, quá hạn đơn tự hủy. Nhân viên quét mã QR bên dưới để thu tiền.')">Vé đã được lưu.</p>
+        </div>
+
+        <article class="s-eticket" aria-labelledby="etTitle">
+            <div class="s-eticket__main">
+                <p class="s-eticket__code" th:text="'Đơn #' + ${t.maDatVe}">Đơn #36</p>
+                <h2 class="s-eticket__title" id="etTitle" th:text="${t.tenPhim}">Tên phim</h2>
+                <dl class="s-eticket__facts">
+                    <div><dt>Suất chiếu</dt><dd th:text="${t.gioBatDau} + ', ' + ${t.ngayChieu}">19:00</dd></div>
+                    <div><dt>Rạp</dt><dd th:text="${t.tenRap}">Rạp</dd></div>
+                    <div><dt>Phòng</dt><dd th:text="${t.tenPhong}">Phòng</dd></div>
+                    <div><dt>Ghế</dt><dd class="s-eticket__seats" th:text="${t.danhSachGhe}">A1</dd></div>
+                    <div><dt>Tổng tiền</dt><dd th:text="${#numbers.formatDecimal(t.tongTien, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd></div>
+                </dl>
             </div>
+            <div class="s-eticket__stub">
+                <div th:replace="~{user/fragments/site :: qr(${t})}"></div>
+            </div>
+        </article>
+
+        <div class="s-done__actions">
+            <a class="s-btn s-btn--primary" th:href="@{/user/history}"><i class="bi bi-ticket-perforated" aria-hidden="true"></i>Xem vé của tôi</a>
+            <a class="s-btn s-btn--ghost" th:href="@{/}">Về trang chủ</a>
         </div>
     </div>
+</main>
+
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
 </body>
 </html>

@@ -1,21 +1,23 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Quản Lý Suất Chiếu - Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Suất chiếu - Cinema All Star</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/admin_home.css}">
-    <link rel="stylesheet" th:href="@{/css/admin-common.css}">
+    <link rel="stylesheet" th:href="@{/css/cms.css}">
+        <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <meta name="_csrf_parameter" th:content="${_csrf?.parameterName}">
+    <script th:src="@{/js/csrf.js}"></script>
 </head>
 <body>
     <div class="admin-container">
         <div th:replace="~{admin/sidebar :: sidebar('showtimes')}"></div>
-        <div class="w-100 flex-grow-1 d-flex flex-column bg-light">
-            <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 px-4 shadow-sm border-bottom">
-                <h4 class="m-0 fw-bold text-primary"><i class="bi bi-calendar3 me-2"></i>Quản Lý Suất Chiếu</h4>
-            </nav>
-            <div class="container-fluid p-4">
+        <div class="admin-main">
+            <header th:replace="~{admin/topbar :: topbar('Nội dung chiếu', null, null, 'Suất chiếu', null)}"></header>
+            <div class="container-fluid">
 
                 <!-- Tích hợp SweetAlert2 -->
                 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -40,46 +42,58 @@
                     });
                 </script>
 
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="toolbar">
                     <form th:action="@{/admin/showtimes}" method="get" class="d-flex gap-2">
-                        <input type="text" name="search" th:value="${search}" class="form-control" placeholder="Tên phim...">
-                        <input type="date" name="ngayChieu" th:value="${ngayChieu}" class="form-control">
-                        <button type="submit" class="btn btn-dark"><i class="bi bi-search"></i> Lọc</button>
-                        <a th:href="@{/admin/showtimes}" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i></a>
+                        <input type="text" name="search" th:value="${search}" class="form-control" placeholder="Tên phim" aria-label="Tìm theo tên phim">
+                        <input type="date" name="ngayChieu" th:value="${ngayChieu}" class="form-control" aria-label="Ngày chiếu">
+                        <button type="submit" class="btn btn-dark"><i class="bi bi-search" aria-hidden="true"></i>Lọc</button>
+                        <a th:href="@{/admin/showtimes}" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Bỏ lọc</span></a>
                     </form>
-                    <button type="button" class="btn btn-primary fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#showtimeModal" onclick="resetForm()">
-                        <i class="bi bi-plus-circle me-1"></i> Thêm Suất Chiếu
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#showtimeModal" onclick="resetForm()">
+                        <i class="bi bi-plus-circle me-1"></i> Thêm suất chiếu
                     </button>
                 </div>
 
-                <div class="card border-0 shadow-sm table-container">
+                <div class="table-container">
                     <div class="card-body p-0">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-dark">
                                 <tr>
-                                    <th class="ps-4 py-3">Mã SC</th>
+                                    <th class="ps-4 py-3">Mã</th>
                                     <th>Phim</th>
-                                    <th>Phòng Chiếu</th>
-                                    <th>Ngày Chiếu</th>
-                                    <th>Thời Gian</th>
-                                    <th>Giá Vé</th>
-                                    <th class="pe-4 text-end">Thao Tác</th>
+                                    <th>Phòng</th>
+                                    <th>Ngày chiếu</th>
+                                    <th>Giờ chiếu</th>
+                                    <th>Giá vé</th>
+                                    <th>Trạng thái</th>
+                                    <th class="pe-4 text-end"><span class="visually-hidden">Thao tác</span></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:if="${showtimes.empty}">
-                                    <td colspan="7" class="text-center py-4">Không có dữ liệu</td>
+                                <tr th:if="${showtimes.empty}" class="empty-row">
+                                    <td colspan="8">Không có suất chiếu nào cho bộ lọc này. Đổi ngày hoặc thêm suất chiếu.</td>
                                 </tr>
-                                <tr th:each="st : ${showtimes.content}">
-                                    <td class="ps-4 fw-bold text-secondary" th:text="${st.maSuatChieu}">1</td>
-                                    <td class="fw-bold text-dark" th:text="${st.tenPhim}">Phim</td>
+                                <tr th:each="st : ${showtimes.content}"
+                                    th:with="now=${#temporals.createNow()}, startAt=${st.ngayChieu.atTime(st.gioBatDau)}, endAt=${st.gioKetThuc.isAfter(st.gioBatDau) ? st.ngayChieu.atTime(st.gioKetThuc) : st.ngayChieu.plusDays(1).atTime(st.gioKetThuc)}">
+                                    <td class="cell-id" th:text="${st.maSuatChieu}">1</td>
+                                    <td class="fw-semibold" th:text="${st.tenPhim}">Phim</td>
                                     <td th:text="${st.tenPhong}">Phòng</td>
                                     <td th:text="${#temporals.format(st.ngayChieu, 'dd/MM/yyyy')}">Date</td>
-                                    <td>
-                                        <span class="badge bg-info text-dark" th:text="${st.gioBatDau}">10:00</span> - <span class="badge bg-secondary" th:text="${st.gioKetThuc}">12:00</span>
+                                    <td class="text-nowrap">
+                                        <span th:text="${#temporals.format(st.gioBatDau, 'HH:mm')}">10:00</span>–<span th:text="${#temporals.format(st.gioKetThuc, 'HH:mm')}">12:00</span><small class="text-muted" th:unless="${st.gioKetThuc.isAfter(st.gioBatDau)}"> hôm sau</small>
                                     </td>
-                                    <td class="text-danger fw-bold" th:text="${#numbers.formatDecimal(st.giaVe, 0, 'COMMA', 0, 'POINT')} + ' đ'">50,000 đ</td>
+                                    <td class="cell-money" th:text="${#numbers.formatDecimal(st.giaVe, 0, 'COMMA', 0, 'POINT')} + ' đ'">50,000 đ</td>
+                                    <td>
+                                        <span th:if="${startAt.isAfter(now)}" class="badge chip-accent">Sắp chiếu</span>
+                                        <span th:if="${!startAt.isAfter(now) and endAt.isAfter(now)}" class="badge chip-ok">Đang chiếu</span>
+                                        <span th:if="${!endAt.isAfter(now)}" class="badge chip-idle">Đã chiếu</span>
+                                    </td>
                                     <td class="text-end pe-4">
+                                        <button type="button" class="btn btn-sm btn-light btn-action me-1"
+                                                th:data-id="${st.maSuatChieu}" th:data-label="${st.tenPhim + ', ' + st.tenPhong + ', ' + #temporals.format(st.ngayChieu, 'dd/MM') + ' ' + #temporals.format(st.gioBatDau, 'HH:mm')}"
+                                                onclick="openSeatMap(this.dataset.id, this.dataset.label)">
+                                            <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Ghế
+                                        </button>
                                         <button type="button" class="btn btn-sm btn-outline-primary btn-action me-1" th:attr="onclick='editShowtime(' + ${st.maSuatChieu} + ')'">
                                             <i class="bi bi-pencil-square"></i> Sửa
                                         </button>
@@ -94,9 +108,9 @@
                 <div class="d-flex justify-content-center mt-4" th:if="${showtimes.totalPages > 1}">
                     <nav>
                         <ul class="pagination pagination-sm">
-                            <li class="page-item" th:classappend="${showtimes.number == 0 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/showtimes(page=${showtimes.number}, search=${search}, ngayChieu=${ngayChieu})}">&laquo;</a></li>
+                            <li class="page-item" th:classappend="${showtimes.number == 0 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/showtimes(page=${showtimes.number}, search=${search}, ngayChieu=${ngayChieu})}"><i class="bi bi-chevron-left" aria-hidden="true"></i><span class="visually-hidden">Trang trước</span></a></li>
                             <li class="page-item" th:each="i : ${#numbers.sequence(1, showtimes.totalPages)}" th:classappend="${showtimes.number == i - 1 ? 'active' : ''}"><a class="page-link" th:href="@{/admin/showtimes(page=${i}, search=${search}, ngayChieu=${ngayChieu})}" th:text="${i}"></a></li>
-                            <li class="page-item" th:classappend="${showtimes.number == showtimes.totalPages - 1 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/showtimes(page=${showtimes.number + 2}, search=${search}, ngayChieu=${ngayChieu})}">&raquo;</a></li>
+                            <li class="page-item" th:classappend="${showtimes.number == showtimes.totalPages - 1 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/showtimes(page=${showtimes.number + 2}, search=${search}, ngayChieu=${ngayChieu})}"><i class="bi bi-chevron-right" aria-hidden="true"></i><span class="visually-hidden">Trang sau</span></a></li>
                         </ul>
                     </nav>
                 </div>
@@ -107,52 +121,85 @@
     <!-- Modal Thêm/Sửa Suất Chiếu -->
     <div class="modal fade" id="showtimeModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-content">
                 <form th:action="@{/admin/showtimes/save}" th:object="${showtime}" method="post">
-                    <div class="modal-header bg-primary text-white rounded-top-4">
-                        <h5 class="modal-title fw-bold" id="modalTitle">Thêm Suất Chiếu</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="modal-header">
+                        <h2 class="modal-title fw-bold" id="modalTitle">Thêm suất chiếu</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-4">
                         <input type="hidden" id="maSuatChieu" name="maSuatChieu">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Chọn Phim <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Phim <span class="text-danger">*</span></label>
                                 <select class="form-select" th:field="*{maPhim}" required>
-                                    <option value="">-- Chọn Phim --</option>
-                                    <option th:each="m : ${movies}" th:value="${m.maPhim}" th:text="${m.tenPhim}"></option>
+                                    <option value="">Chọn phim</option>
+                                    <option th:each="m : ${movies}" th:value="${m.maPhim}"
+                                            th:disabled="${m.trangThai != null and (m.trangThai.name() == 'Online' or m.trangThai.name() == 'NgungChieu')}"
+                                            th:text="${m.trangThai != null and m.trangThai.name() == 'Online'} ? ${m.tenPhim} + ' (Online, không bán vé)' : (${m.trangThai != null and m.trangThai.name() == 'NgungChieu'} ? ${m.tenPhim} + ' (Ngừng chiếu)' : ${m.tenPhim})"></option>
                                 </select>
+                                <div class="form-text">Chỉ phim Đang chiếu hoặc Sắp chiếu mới có khung đặt vé cho khách. Phim Online cần đổi trạng thái trước.</div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Chọn Phòng <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Phòng <span class="text-danger">*</span></label>
                                 <select class="form-select" th:field="*{maPhong}" required>
-                                    <option value="">-- Chọn Phòng --</option>
+                                    <option value="">Chọn phòng</option>
                                     <option th:each="r : ${rooms}" th:value="${r.maPhong}" th:text="${r.tenPhong}"></option>
                                 </select>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label fw-bold">Ngày Chiếu <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Ngày chiếu <span class="text-danger">*</span></label>
                                 <input type="date" class="form-control" th:field="*{ngayChieu}" required>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label fw-bold">Giá Vé (VNĐ) <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Giá vé (đ) <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control" th:field="*{giaVe}" required>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label fw-bold">Giờ Bắt Đầu <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Giờ bắt đầu <span class="text-danger">*</span></label>
                                 <input type="time" class="form-control" th:field="*{gioBatDau}" required>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label fw-bold">Giờ Kết Thúc <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Giờ kết thúc <span class="text-danger">*</span></label>
                                 <input type="time" class="form-control" th:field="*{gioKetThuc}" required>
+                                <div class="form-text">Nhỏ hơn giờ bắt đầu nghĩa là kết thúc sau nửa đêm.</div>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-primary fw-bold"><i class="bi bi-floppy me-1"></i> Lưu Suất Chiếu</button>
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Lưu suất chiếu</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sơ đồ ghế theo suất chiếu: chỉ đọc, dùng API /api/booking/seats (không ghi dữ liệu) -->
+    <div class="modal fade" id="seatMapModal" tabindex="-1" aria-labelledby="seatMapTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h2 class="modal-title" id="seatMapTitle">Sơ đồ ghế</h2>
+                        <p class="field-hint mb-0" id="seatMapSub"></p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="screen-bar" aria-hidden="true">Màn hình</div>
+                    <p class="chart-state seat-state" id="seatMapState">Đang tải sơ đồ ghế…</p>
+                    <div id="seatMapGrid" class="seat-map" role="list" aria-label="Danh sách ghế"></div>
+                    <div class="seat-legend" id="seatLegend" hidden>
+                        <span><i class="seat-dot"></i>Còn trống</span>
+                        <span><i class="seat-dot is-held"></i>Đang được giữ</span>
+                        <span><i class="seat-dot is-booked"></i>Đã đặt</span>
+                        <span><i class="seat-dot is-broken"></i>Hỏng, không bán</span>
+                        <span id="seatLegendVip" hidden><i class="seat-dot is-vip"></i>Ghế VIP</span>
+                    </div>
+                    <dl class="seat-totals" id="seatTotals" hidden></dl>
+                    <p class="field-hint mt-3 mb-0">Ghế "đang được giữ" là ghế khách vừa chọn, giữ tối đa 5 phút trước khi thanh toán. Ghế hỏng được đánh dấu ở trang Phòng chiếu.</p>
+                </div>
             </div>
         </div>
     </div>
@@ -160,7 +207,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         function editShowtime(id) {
-            document.getElementById('modalTitle').innerText = 'Cập Nhật Suất Chiếu';
+            document.getElementById('modalTitle').innerText = 'Sửa suất chiếu';
             document.getElementById('maSuatChieu').value = id;
             
             fetch(`/admin/showtimes/api/${id}`)
@@ -180,8 +227,68 @@
                 });
         }
 
+        // Sơ đồ ghế chỉ đọc
+        function openSeatMap(id, label) {
+            const grid = document.getElementById('seatMapGrid');
+            const state = document.getElementById('seatMapState');
+            const legend = document.getElementById('seatLegend');
+            const totals = document.getElementById('seatTotals');
+            document.getElementById('seatMapSub').textContent = label || '';
+            grid.replaceChildren(); legend.hidden = true; totals.hidden = true;
+            state.textContent = 'Đang tải sơ đồ ghế…'; state.hidden = false;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('seatMapModal')).show();
+
+            fetch(`/admin/showtimes/api/${id}`)
+                .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+                .then(st => fetch(`/api/booking/seats/${st.maPhong}/${id}`))
+                .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+                .then(seats => {
+                    if (!seats.length) { state.textContent = 'Phòng này chưa có ghế nào trong hệ thống.'; return; }
+                    state.hidden = true;
+                    const rows = {};
+                    seats.forEach(s => {
+                        const m = /^([A-Za-z]+)(\d+)$/.exec(s.soGhe || '');
+                        const r = m ? m[1].toUpperCase() : '?';
+                        (rows[r] = rows[r] || []).push(Object.assign({ n: m ? +m[2] : 0 }, s));
+                    });
+                    const types = {};
+                    Object.keys(rows).sort().forEach(r => {
+                        const line = document.createElement('div');
+                        line.className = 'seat-row';
+                        const tag = document.createElement('span');
+                        tag.className = 'seat-row-tag'; tag.textContent = r; tag.setAttribute('aria-hidden', 'true');
+                        line.appendChild(tag);
+                        rows[r].sort((a, b) => a.n - b.n).forEach(s => {
+                            const el = document.createElement('span');
+                            const broken = !!s.isUnavailable;
+                            const status = broken ? 'Hỏng, không bán' : (s.isBooked ? 'Đã đặt' : (s.isLocked ? 'Đang được giữ' : 'Còn trống'));
+                            el.className = 'seat' + (broken ? ' is-broken' : (s.isBooked ? ' is-booked' : (s.isLocked ? ' is-held' : '')));
+                            el.setAttribute('role', 'listitem');
+                            el.textContent = s.soGhe;
+                            el.title = `${s.soGhe}, ${s.loaiGhe}, ${status}`;
+                            el.dataset.type = s.loaiGhe;
+                            line.appendChild(el);
+                            const t = types[s.loaiGhe] = types[s.loaiGhe] || { total: 0, booked: 0, held: 0 };
+                            t.total++; if (s.isUnavailable) t.broken = (t.broken || 0) + 1; else if (s.isBooked) t.booked++; else if (s.isLocked) t.held++;
+                        });
+                        grid.appendChild(line);
+                    });
+                    const all = seats.length, broken = seats.filter(s => s.isUnavailable).length, booked = seats.filter(s => s.isBooked && !s.isUnavailable).length, held = seats.filter(s => s.isLocked).length;
+                    const add = (k, v) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.firstChild.textContent = k; d.lastChild.textContent = v; totals.appendChild(d); };
+                    totals.replaceChildren();
+                    add('Tổng số ghế', all);
+                    add('Đã đặt', booked + ' (' + Math.round(booked * 100 / all) + '%)');
+                    add('Đang được giữ', held);
+                    if (broken) add('Ghế hỏng', broken);
+                    Object.keys(types).forEach(k => add('Loại ' + k, types[k].booked + '/' + types[k].total + ' đã đặt'));
+                    document.getElementById('seatLegendVip').hidden = !types['VIP'];
+                    legend.hidden = false; totals.hidden = false;
+                })
+                .catch(() => { state.textContent = 'Không tải được sơ đồ ghế. Đóng và thử lại.'; state.hidden = false; });
+        }
+
         function resetForm() {
-            document.getElementById('modalTitle').innerText = 'Thêm Suất Chiếu';
+            document.getElementById('modalTitle').innerText = 'Thêm suất chiếu';
             document.getElementById('maSuatChieu').value = '';
             document.getElementById('maPhim').value = '';
             document.getElementById('maPhong').value = '';
@@ -205,7 +312,7 @@
                 borderRadius: '16px'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    window.location.href = url;
+                    postTo(url); // POST kèm CSRF token
                 }
             });
         }

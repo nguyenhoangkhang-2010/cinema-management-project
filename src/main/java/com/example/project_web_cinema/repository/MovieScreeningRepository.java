@@ -20,26 +20,25 @@ public interface MovieScreeningRepository extends JpaRepository<MovieScreening, 
         Page<MovieScreening> findShowtimesWithFilters(@Param("search") String search,
                         @Param("ngayChieu") LocalDate ngayChieu, Pageable pageable);
 
-        // Kiểm tra trùng lặp lịch chiếu trong cùng một phòng (Thời gian giao nhau)
-        @Query("SELECT COUNT(s) FROM MovieScreening s " +
-                        "WHERE s.room.maPhong = :roomId AND s.ngayChieu = :date " +
-                        "AND (:excludeId IS NULL OR s.maSuatChieu != :excludeId) " +
-                        "AND (s.gioBatDau < :endTime AND s.gioKetThuc > :startTime)")
-        long countOverlappingShowtimes(@Param("roomId") Integer roomId,
-                        @Param("date") LocalDate date,
-                        @Param("startTime") LocalTime startTime,
-                        @Param("endTime") LocalTime endTime,
-                        @Param("excludeId") Integer excludeId);
+        // Các suất của một phòng trong khoảng ngày (để kiểm tra trùng giờ kể cả suất qua nửa đêm)
+        @Query("SELECT s FROM MovieScreening s WHERE s.room.maPhong = :roomId AND s.ngayChieu BETWEEN :from AND :to "
+                        + "AND (:excludeId IS NULL OR s.maSuatChieu != :excludeId)")
+        List<MovieScreening> findInRoomBetween(@Param("roomId") Integer roomId, @Param("from") LocalDate from,
+                        @Param("to") LocalDate to, @Param("excludeId") Integer excludeId);
+
+
+        // Suất chưa bắt đầu: ngày sau hôm nay, hoặc hôm nay nhưng chưa tới giờ chiếu
+        String UPCOMING = "(s.ngayChieu > CURRENT_DATE OR (s.ngayChieu = CURRENT_DATE AND s.gioBatDau > CURRENT_TIME))";
 
         // DÀNH CHO API AJAX TRANG CHI TIẾT PHIM (TỐI ƯU HIỆU NĂNG)
         @Query("SELECT DISTINCT c.maRap, c.tenRap " +
                         "FROM MovieScreening s JOIN s.room r JOIN r.cinema c " +
-                        "WHERE s.movie.maPhim = :movieId AND s.ngayChieu >= CURRENT_DATE")
+                        "WHERE s.movie.maPhim = :movieId AND " + UPCOMING)
         List<Object[]> findDistinctCinemasByMovieId(@Param("movieId") Integer movieId);
 
         @Query("SELECT DISTINCT s.ngayChieu " +
                         "FROM MovieScreening s JOIN s.room r " +
-                        "WHERE s.movie.maPhim = :movieId AND r.cinema.maRap = :cinemaId AND s.ngayChieu >= CURRENT_DATE "
+                        "WHERE s.movie.maPhim = :movieId AND r.cinema.maRap = :cinemaId AND " + UPCOMING + " "
                         +
                         "ORDER BY s.ngayChieu ASC")
         List<LocalDate> findDistinctDatesByMovieAndCinema(@Param("movieId") Integer movieId,
@@ -47,7 +46,7 @@ public interface MovieScreeningRepository extends JpaRepository<MovieScreening, 
 
         @Query("SELECT s.maSuatChieu, s.gioBatDau, r.tenPhong " +
                         "FROM MovieScreening s JOIN s.room r " +
-                        "WHERE s.movie.maPhim = :movieId AND r.cinema.maRap = :cinemaId AND s.ngayChieu = :date " +
+                        "WHERE s.movie.maPhim = :movieId AND r.cinema.maRap = :cinemaId AND s.ngayChieu = :date AND " + UPCOMING + " " +
                         "ORDER BY s.gioBatDau ASC")
         List<Object[]> findShowtimesByMovieAndCinemaAndDate(@Param("movieId") Integer movieId,
                         @Param("cinemaId") Integer cinemaId, @Param("date") LocalDate date);

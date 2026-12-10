@@ -1,54 +1,60 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
-    <div th:fragment="sidebar(activeMenu)" class="admin-sidebar d-flex flex-column vh-100 position-sticky top-0">
-        
-        <!-- Logo / Thương Hiệu -->
-        <a th:href="@{/admin/dashboard}" class="sidebar-brand fw-bold text-decoration-none text-white d-block">
-            <i class="bi bi-camera-reels-fill text-warning me-1"></i>Cinema <span class="text-warning">All Star</span>
-        </a>
-        
-        <!-- Menu Điều Hướng -->
-        <ul class="sidebar-menu list-unstyled my-3">
-            <li th:classappend="${activeMenu == 'dashboard' ? 'active' : ''}">
-                <a th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a>
-            </li>
-            <li th:classappend="${activeMenu == 'cinemas' ? 'active' : ''}">
-                <a th:href="@{/admin/cinemas}"><i class="bi bi-building me-2"></i> Quản Lý Rạp Phim</a>
-            </li>
-            <li th:classappend="${activeMenu == 'movies' ? 'active' : ''}">
-                <a th:href="@{/admin/movies}"><i class="bi bi-film me-2"></i> Quản Lý Phim</a>
-            </li>
-            <li th:classappend="${activeMenu == 'categories' ? 'active' : ''}">
-                <a th:href="@{/admin/categories}"><i class="bi bi-tags-fill me-2"></i> Quản Lý Thể Loại</a>
-            </li>
-            <li th:classappend="${activeMenu == 'showtimes' ? 'active' : ''}">
-                <a th:href="@{/admin/showtimes}"><i class="bi bi-calendar3 me-2"></i> Quản Lý Suất Chiếu</a>
-            </li>
-            <li th:classappend="${activeMenu == 'rooms' ? 'active' : ''}">
-                <a th:href="@{/admin/rooms}"><i class="bi bi-door-open me-2"></i> Quản Lý Phòng Chiếu</a>
-            </li>
-            <li th:classappend="${activeMenu == 'bookings' ? 'active' : ''}">
-                <a th:href="@{/admin/bookings}"><i class="bi bi-bookmark-check me-2"></i> Quản Lý Vé Đã Đặt</a>
-            </li>
-            <li th:classappend="${activeMenu == 'payments' ? 'active' : ''}">
-                <a th:href="@{/admin/payments}"><i class="bi bi-credit-card me-2"></i> Quản Lý Thanh Toán</a>
-            </li>
-            <li th:classappend="${activeMenu == 'users' ? 'active' : ''}">
-                <a th:href="@{/admin/users}"><i class="bi bi-people me-2"></i> Quản Lý Người Dùng</a>
-            </li>
-            <li th:classappend="${activeMenu == 'promotions' ? 'active' : ''}">
-                <a th:href="@{/admin/promotions}"><i class="bi bi-gift me-2"></i> Quản Lý Khuyến Mãi</a>
-            </li>
-        </ul>
+    <aside th:fragment="sidebar(activeMenu)" class="admin-sidebar" aria-label="Điều hướng quản trị">
 
-        <!-- Nút Trở Về Trang Chủ Ở Dưới Cùng -->
-        <div class="mt-auto p-3 mb-3">
-            <a th:href="@{/}" class="btn btn-warning w-100 fw-bold shadow-sm rounded-3">
-                <i class="bi bi-house-door me-2 text-dark"></i><span class="text-dark">Về Trang Chủ</span>
+        <input type="checkbox" id="sbToggle" class="sb-toggle-input" aria-controls="sbNav">
+
+        <div class="sb-head">
+            <a th:href="@{/admin/dashboard}" class="sb-brand">
+                <span class="sb-mark" aria-hidden="true"><i class="bi bi-film"></i></span>
+                <span>Cinema All Star<small>Quản trị</small></span>
             </a>
+            <label for="sbToggle" class="sb-toggle"><i class="bi bi-list" aria-hidden="true"></i>Menu</label>
         </div>
-        
-    </div>
+
+        <nav class="sb-nav" id="sbNav">
+            <div class="sb-group">
+                <ul class="sb-list">
+                    <li><a th:href="@{/admin/dashboard}" class="sb-link" th:attr="aria-current=${activeMenu == 'dashboard'} ? 'page' : null"><i class="bi bi-grid-1x2" aria-hidden="true"></i>Tổng quan</a></li>
+                </ul>
+            </div>
+
+            <div class="sb-group">
+                <p class="sb-group-title">Nội dung chiếu</p>
+                <ul class="sb-list">
+                    <li><a th:href="@{/admin/movies}" class="sb-link" th:attr="aria-current=${activeMenu == 'movies'} ? 'page' : null"><i class="bi bi-film" aria-hidden="true"></i>Phim</a></li>
+                    <li><a th:href="@{/admin/categories}" class="sb-link" th:attr="aria-current=${activeMenu == 'categories'} ? 'page' : null"><i class="bi bi-tags" aria-hidden="true"></i>Thể loại</a></li>
+                    <li><a th:href="@{/admin/showtimes}" class="sb-link" th:attr="aria-current=${activeMenu == 'showtimes'} ? 'page' : null"><i class="bi bi-calendar3" aria-hidden="true"></i>Suất chiếu</a></li>
+                </ul>
+            </div>
+
+            <div class="sb-group">
+                <p class="sb-group-title">Rạp và phòng</p>
+                <ul class="sb-list">
+                    <li><a th:href="@{/admin/cinemas}" class="sb-link" th:attr="aria-current=${activeMenu == 'cinemas'} ? 'page' : null"><i class="bi bi-building" aria-hidden="true"></i>Rạp chiếu</a></li>
+                    <li><a th:href="@{/admin/rooms}" class="sb-link" th:attr="aria-current=${activeMenu == 'rooms'} ? 'page' : null"><i class="bi bi-door-open" aria-hidden="true"></i>Phòng chiếu</a></li>
+                    <li><a th:href="@{/admin/seat-types}" class="sb-link" th:attr="aria-current=${activeMenu == 'seat-types'} ? 'page' : null"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Loại ghế</a></li>
+                </ul>
+            </div>
+
+            <div class="sb-group">
+                <p class="sb-group-title">Bán vé</p>
+                <ul class="sb-list">
+                    <li><a th:href="@{/admin/bookings}" class="sb-link" th:attr="aria-current=${activeMenu == 'bookings'} ? 'page' : null"><i class="bi bi-ticket-perforated" aria-hidden="true"></i>Vé đã đặt</a></li>
+                    <li><a th:href="@{/admin/tickets/verify}" class="sb-link" th:attr="aria-current=${activeMenu == 'tickets'} ? 'page' : null"><i class="bi bi-qr-code-scan" aria-hidden="true"></i>Soát vé</a></li>
+                    <li><a th:href="@{/admin/payments}" class="sb-link" th:attr="aria-current=${activeMenu == 'payments'} ? 'page' : null"><i class="bi bi-credit-card" aria-hidden="true"></i>Thanh toán</a></li>
+                    <li><a th:href="@{/admin/promotions}" class="sb-link" th:attr="aria-current=${activeMenu == 'promotions'} ? 'page' : null"><i class="bi bi-percent" aria-hidden="true"></i>Khuyến mãi</a></li>
+                </ul>
+            </div>
+
+            <div class="sb-group">
+                <p class="sb-group-title">Khách hàng</p>
+                <ul class="sb-list">
+                    <li><a th:href="@{/admin/users}" class="sb-link" th:attr="aria-current=${activeMenu == 'users'} ? 'page' : null"><i class="bi bi-people" aria-hidden="true"></i>Người dùng</a></li>
+                </ul>
+            </div>
+        </nav>
+    </aside>
 </body>
 </html>

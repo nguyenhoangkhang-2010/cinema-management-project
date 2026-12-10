@@ -1,210 +1,102 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Sự Kiện & Ưu Đãi - Cinema All Star</title>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;900&family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sự Kiện - Cinema All Star</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
-    <link rel="stylesheet" th:href="@{/css/events.css}">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
-<body class="bg-premium-light">
+<body class="site is-paper">
 
-<div th:replace="~{user/home :: nav}"></div>
+<header th:replace="~{user/fragments/site :: nav('events')}"></header>
 
-<div class="main-scroll-stack">
-    <div class="container py-5">
-        <div class="mb-5 border-bottom pb-3">
-            <h1 class="cinema-parc-title m-0">Sự Kiện</h1>
+<!-- Dữ liệu sự kiện do UserPageController cung cấp (danhSachSuKien); sự kiện "featured" được đặt lên đầu -->
+<main id="main" th:with="leads=${danhSachSuKien == null ? null : danhSachSuKien.?[loaiSuKien == 'featured']},
+                        lead=${leads != null and !#lists.isEmpty(leads)} ? ${leads[0]} : (${danhSachSuKien != null and !#lists.isEmpty(danhSachSuKien)} ? ${danhSachSuKien[0]} : null)">
+
+    <section class="s-wrap s-ed-mast">
+        <nav class="s-crumbs" aria-label="Vị trí"><a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span><span>Sự kiện</span></nav>
+        <h1 class="s-serif s-ed-mast__title">Sự kiện tại rạp</h1>
+        <p class="s-ed-mast__dek">Suất ra mắt, chương trình đồng giá và những buổi chiếu dành riêng cho học sinh, sinh viên.</p>
+    </section>
+
+    <!-- ===== Sự kiện chính: bìa tạp chí ===== -->
+    <section class="s-wrap s-ed-cover" th:if="${lead != null}" aria-labelledby="leadTitle">
+        <div class="s-ed-cover__img">
+            <img th:if="${lead.anhBanner != null and lead.anhBanner != ''}" th:src="${lead.anhBanner}" alt="">
         </div>
+        <div class="s-ed-cover__text">
+            <p class="s-ed-tag s-sentence" th:text="${lead.tag}">Đồng giá</p>
+            <h2 class="s-serif s-ed-cover__title" id="leadTitle" th:text="${lead.tieuDe}">Tiêu đề</h2>
+            <p class="s-ed-cover__sum" th:text="${lead.tomTat}">Tóm tắt</p>
+            <a class="s-btn s-btn--primary" th:if="${lead.maPhim != null}" th:href="@{'/movies/detail/' + ${lead.maPhim}}">Xem phim và lịch chiếu</a>
+            <a class="s-btn s-btn--primary" th:unless="${lead.maPhim != null}" th:href="@{/movies/showing}">Xem lịch chiếu</a>
+        </div>
+    </section>
 
-        <div class="row g-4">
-            <div class="col-md-6" th:each="promo : ${featuredPromos}">
-                <div class="parc-event-card border-glow-effect d-flex rounded-3 overflow-hidden bg-white cursor-pointer"
-                     th:data-title="${promo.tenKhuyenMai}"
-                     th:data-discount="${#numbers.formatDecimal(promo.phanTramGiam, 0, 0)}"
-                     th:data-poster="${promo.poster}"
-                     onclick="openPromoModal(this)">
-                    <div class="parc-img-wrap-contain">
-                        <img th:src="${promo.poster}" alt="Promo">
-                    </div>
-                    <div class="parc-info-wrap p-4 d-flex flex-column justify-content-between position-relative overflow-hidden">
-                        <div class="shimmer-line"></div>
-                        <div>
-                            <span class="parc-category-tag text-danger">HOT DEAL</span>
-                            <h4 class="parc-title mt-1" th:text="${promo.tenKhuyenMai}">Tên</h4>
-                        </div>
-                        <div class="d-flex align-items-center gap-2 mt-2">
-                            <i class="bi bi-geo-alt-fill text-muted small"></i>
-                            <span class="text-secondary fs-7 fw-medium">Hệ thống rạp All Star</span>
-                        </div>
-                    </div>
-                </div>
+    <!-- ===== Các sự kiện khác: lưới tạp chí, bài đầu chiếm hai cột ===== -->
+    <section class="s-wrap s-section" aria-labelledby="allTitle" th:if="${danhSachSuKien != null and #lists.size(danhSachSuKien) > 1}">
+        <div class="s-ed-rule">
+            <h2 class="s-ed-rule__title" id="allTitle">Các chương trình khác</h2>
+            <div class="s-chips" role="group" aria-label="Lọc theo loại sự kiện" id="eventChips">
+                <button class="s-chip" type="button" data-tag="" aria-pressed="true">Tất cả</button>
+                <th:block th:each="t : ${#sets.toSet(danhSachSuKien.![tag])}">
+                    <button class="s-chip" type="button" th:attr="data-tag=${t}" aria-pressed="false"><span class="s-sentence" th:text="${t}">Tag</span></button>
+                </th:block>
             </div>
-
-            <div class="col-md-6" th:each="promo : ${activePromos}">
-                <div class="parc-event-card border-glow-effect d-flex rounded-3 overflow-hidden bg-white cursor-pointer"
-                     th:data-title="${promo.tenKhuyenMai}"
-                     th:data-discount="${#numbers.formatDecimal(promo.phanTramGiam, 0, 0)}"
-                     th:data-poster="https://images.unsplash.com/photo-1578496781985-452d4a934d50?q=80&w=600"
-                     onclick="openPromoModal(this)">
-                    <div class="parc-img-wrap-contain">
-                        <img src="https://images.unsplash.com/photo-1578496781985-452d4a934d50?q=80&w=600" alt="Bắp nước">
-                    </div>
-                    <div class="parc-info-wrap p-4 d-flex flex-column justify-content-between position-relative overflow-hidden">
-                        <div class="shimmer-line"></div>
-                        <div>
-                            <span class="parc-category-tag text-success">STAR SHOP ƯU ĐÃI</span>
-                            <h4 class="parc-title mt-1" th:text="${promo.tenKhuyenMai}">Tên</h4>
-                        </div>
-                        <div class="d-flex align-items-center gap-2 mt-2">
-                            <i class="bi bi-geo-alt-fill text-muted small"></i>
-                            <span class="text-secondary fs-7 fw-medium">Quầy bắp nước All Star</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-6" th:each="sk : ${danhSachSuKien}">
-                <a th:href="@{'/movies/detail/' + ${sk.loaiSuKien == 'movie-event' ? 28 : 28}}" class="text-decoration-none text-dark">
-                    <div class="parc-event-card border-glow-effect d-flex rounded-3 overflow-hidden bg-white">
-                        <div class="parc-img-wrap-contain">
-                            <img th:src="${sk.anhBanner}" alt="Movie Event">
-                        </div>
-                        <div class="parc-info-wrap p-4 d-flex flex-column justify-content-between position-relative overflow-hidden">
-                            <div class="shimmer-line"></div>
-                            <div>
-                                <span class="parc-category-tag text-primary" th:text="${sk.tag}">TAG</span>
-                                <h4 class="parc-title mt-1" th:text="${sk.tieuDe}">Tiêu đề</h4>
-                                <p class="text-muted fs-7 line-clamp-2 mt-2" th:text="${sk.tomTat}">Mô tả</p>
-                            </div>
-                            <div class="d-flex align-items-center gap-2 mt-2">
-                                <i class="bi bi-geo-alt-fill text-muted small"></i>
-                                <span class="text-secondary fs-7 fw-medium">Suất chiếu đặc biệt</span>
-                            </div>
-                        </div>
-                    </div>
+        </div>
+        <div class="s-mag" id="eventList">
+            <article class="s-mag__item" th:each="sk : ${danhSachSuKien}" th:unless="${sk == lead}" th:attr="data-tag=${sk.tag}">
+                <a class="s-mag__img" th:href="${sk.maPhim != null} ? @{'/movies/detail/' + ${sk.maPhim}} : @{/movies/showing}" tabindex="-1" aria-hidden="true">
+                    <img th:if="${sk.anhBanner != null and sk.anhBanner != ''}" th:src="${sk.anhBanner}" alt="" loading="lazy">
                 </a>
-            </div>
+                <p class="s-ed-tag s-sentence" th:text="${sk.tag}">Tag</p>
+                <h3 class="s-serif s-mag__title">
+                    <a th:href="${sk.maPhim != null} ? @{'/movies/detail/' + ${sk.maPhim}} : @{/movies/showing}" th:text="${sk.tieuDe}">Tiêu đề</a>
+                </h3>
+                <p class="s-mag__sum" th:text="${sk.tomTat}">Tóm tắt</p>
+                <span class="s-mag__more" th:text="${sk.maPhim != null} ? 'Xem phim' : 'Xem lịch chiếu'">Xem phim</span>
+            </article>
+        </div>
+    </section>
+
+    <div class="s-wrap" th:if="${danhSachSuKien == null or #lists.isEmpty(danhSachSuKien)}">
+        <div class="s-empty" style="margin-top: var(--s-space-6)">
+            <i class="bi bi-calendar-event" aria-hidden="true"></i>
+            <strong>Chưa có sự kiện</strong>
+            <span>Sự kiện mới sẽ được thông báo tại đây.</span>
         </div>
     </div>
 
-    <footer class="magazine-footer-premium">
-        <div class="container">
-            <div class="row g-4 align-items-center">
-                <div class="col-lg-4 text-start text-dark">
-                    <div class="d-flex align-items-center gap-2 mb-3">
-                        <i class="bi bi-ticket-perforated-fill fs-3"></i>
-                        <span class="fw-bold fs-4">All Star Cinema</span>
-                    </div>
-                    <p class="text-secondary small">Nhận thông báo sớm nhất về lịch chiếu suất đặc biệt và các chương trình ưu đãi bỏng ngô mỗi tuần tại trường HUIT và hệ thống rạp.</p>
-                    <button class="btn btn-dark rounded-pill px-4 py-2 small fw-bold">Đăng ký nhận tin</button>
-                </div>
-                <div class="col-md-4 col-lg-4">
-                    <div class="footer-branch-box bg-blue-premium p-4 rounded-4 text-white position-relative">
-                        <span class="branch-badge">ALL STAR HUIT</span>
-                        <p class="mt-3 mb-1 small fw-medium"><i class="bi bi-geo-alt me-1"></i>140 Lê Trọng Tấn, Tây Thạnh, Tân Phú, TP. HCM</p>
-                        <p class="small opacity-75"><i class="bi bi-telephone me-1"></i>028 3816 1673</p>
-                        <div class="d-flex justify-content-between align-items-center mt-3 border-top pt-2 border-white border-opacity-20">
-                            <span class="fs-7 fw-bold">Rạp Phim Học Đường</span>
-                            <div class="d-flex gap-2">
-                                <a href="#" class="text-white"><i class="bi bi-instagram"></i></a>
-                                <a href="#" class="text-white"><i class="bi bi-facebook"></i></a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4 col-lg-4">
-                    <div class="footer-branch-box bg-purple-premium p-4 rounded-4 text-white position-relative">
-                        <span class="branch-badge">ALL STAR CENTER</span>
-                        <p class="mt-3 mb-1 small fw-medium"><i class="bi bi-geo-alt me-1"></i>Trường Chinh, Tân Bình, TP. Hồ Chí Minh</p>
-                        <p class="small opacity-75"><i class="bi bi-telephone me-1"></i>1900 6060</p>
-                        <div class="d-flex justify-content-between align-items-center mt-3 border-top pt-2 border-white border-opacity-20">
-                            <span class="fs-7 fw-bold">Trung Tâm Điện Ảnh</span>
-                            <div class="d-flex gap-2">
-                                <a href="#" class="text-white"><i class="bi bi-instagram"></i></a>
-                                <a href="#" class="text-white"><i class="bi bi-facebook"></i></a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center border-top mt-5 pt-4 text-muted small">
-                <p class="m-0">&copy; 2024 - 2026 Cinema All Star. Tất cả quyền được bảo lưu.</p>
-                <div class="d-flex gap-3 mt-2 mt-md-0">
-                    <a href="#" class="text-decoration-none text-muted">Chính sách bảo mật</a>
-                    <a href="#" class="text-decoration-none text-muted">Điều khoản sử dụng</a>
-                </div>
-            </div>
+    <!-- Ưu đãi khuyến mãi nằm ở trang riêng -->
+    <section class="s-wrap s-section">
+        <div class="s-ed-aside">
+            <p class="s-serif s-ed-aside__q">Tìm ưu đãi giảm giá vé?</p>
+            <a class="s-btn s-btn--ink" th:href="@{/khuyen-mai}">Xem khuyến mãi đang áp dụng</a>
         </div>
-    </footer>
-</div>
+    </section>
+</main>
 
-<div class="reveal-typography-container">
-    <h1 class="giant-reveal-text" id="revealText">NHỮNG SUẤT CHIẾU<br>BỨT PHÁ KHUNG HÌNH</h1>
-</div>
-
-<div class="modal fade" id="promoDetailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 rounded-4 shadow">
-            <div class="modal-body p-0">
-                <div class="row g-0">
-                    <div class="col-md-5 bg-dark d-flex align-items-center justify-content-center" style="background-color: #1a1a1a !important;">
-                        <img id="modalPromoImg" src="" class="w-100 object-fit-contain" style="max-height: 400px;" alt="Poster">
-                    </div>
-                    <div class="col-md-7 p-5 d-flex flex-column justify-content-between">
-                        <div>
-                            <div class="d-flex justify-content-between align-items-start">
-                                <span class="badge bg-danger rounded-pill px-3 py-1.5 fw-bold text-uppercase small">ĐẶC QUYỀN VIP</span>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                            </div>
-                            <h3 class="fw-bold text-dark mt-3 mb-2" id="modalPromoTitle">Tên ưu đãi</h3>
-                            <p class="text-muted small">Áp dụng cho toàn bộ thành viên. Xuất trình mã này tại quầy vé để được giảm trừ trực tiếp trên hóa đơn bắp nước hoặc vé phim.</p>
-                            <div class="bg-light p-3 rounded-3 text-center my-4 border border-dashed border-danger">
-                                <span class="text-secondary small d-block mb-1">MÃ GIẢM GIÁ CỦA BẠN</span>
-                                <h2 class="text-danger fw-black font-numeric m-0" id="modalPromoCode">ALLSTAR50</h2>
-                            </div>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-outline-secondary w-50 py-2.5 fw-bold rounded-3" data-bs-dismiss="modal">ĐÓNG</button>
-                            <a th:href="@{/store}" class="btn btn-warning w-50 py-2.5 fw-bold rounded-3 text-center d-flex align-items-center justify-content-center">SỬ DỤNG NGAY</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script th:replace="~{user/home :: megaMenuScript}"></script>
-
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
 <script>
-    window.addEventListener('scroll', function() {
-        const revealText = document.getElementById('revealText');
-        const container = document.querySelector('.reveal-typography-container');
-        const rect = container.getBoundingClientRect();
-        const windowHeight = window.innerHeight;
-
-        if (rect.top < windowHeight && rect.bottom > 0) {
-            const scrolledFraction = (windowHeight - rect.top) / (windowHeight + rect.height);
-            revealText.style.letterSpacing = `${-4 + (scrolledFraction * 20)}px`;
-            revealText.style.opacity = Math.min(0.1 + (scrolledFraction * 0.9), 1);
-            revealText.style.transform = `scale(${0.92 + (scrolledFraction * 0.08)})`;
-        } else {
-            revealText.style.letterSpacing = '-4px';
-            revealText.style.opacity = '0.1';
-            revealText.style.transform = 'scale(0.92)';
-        }
+(function () {
+    var chips = document.getElementById('eventChips');
+    if (!chips) return;
+    // Bỏ nhãn không có sự kiện nào trong danh sách (sự kiện chính đã hiện riêng ở trên)
+    var events = Array.prototype.slice.call(document.querySelectorAll('#eventList .s-mag__item'));
+    chips.querySelectorAll('.s-chip[data-tag]').forEach(function (c) {
+        if (c.dataset.tag && !events.some(function (ev) { return ev.dataset.tag === c.dataset.tag; })) c.remove();
     });
-
-    function openPromoModal(element) {
-        document.getElementById('modalPromoTitle').innerText = element.getAttribute('data-title');
-        document.getElementById('modalPromoImg').src = element.getAttribute('data-poster');
-        document.getElementById('modalPromoCode').innerText = "ALLSTAR" + element.getAttribute('data-discount');
-        new bootstrap.Modal(document.getElementById('promoDetailModal')).show();
-    }
+    chips.addEventListener('click', function (e) {
+        var b = e.target.closest('.s-chip'); if (!b) return;
+        chips.querySelectorAll('.s-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        document.querySelectorAll('#eventList .s-mag__item').forEach(function (ev) {
+            ev.hidden = !!b.dataset.tag && ev.dataset.tag !== b.dataset.tag;
+        });
+    });
+})();
 </script>
 </body>
 </html>

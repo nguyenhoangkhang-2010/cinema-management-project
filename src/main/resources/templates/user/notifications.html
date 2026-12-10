@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thông báo - Cinema All Star</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body class="site">
+<header th:replace="~{user/fragments/site :: nav('')}"></header>
+
+<main id="main">
+    <section class="s-pagehead">
+        <div class="s-wrap">
+            <nav class="s-crumbs" aria-label="Vị trí"><a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span><a th:href="@{/profile}">Tài khoản</a><span aria-hidden="true">/</span><span>Thông báo</span></nav>
+            <h1 class="s-display s-h2">Thông báo</h1>
+            <p class="s-lede" th:text="${unread > 0} ? ('Bạn có ' + ${unread} + ' thông báo chưa đọc về đơn đặt vé và thanh toán.') : 'Thông báo về đơn đặt vé, thanh toán và soát vé của bạn.'">Thông báo</p>
+        </div>
+    </section>
+
+    <section class="s-section">
+        <div class="s-wrap">
+            <div class="s-notes__bar" th:if="${unread > 0}">
+                <span></span>
+                <form th:action="@{/notifications/read-all}" method="post">
+                    <button type="submit" class="s-btn s-btn--ghost s-btn--sm"><i class="bi bi-check2-all" aria-hidden="true"></i>Đánh dấu đã đọc hết</button>
+                </form>
+            </div>
+
+            <div class="s-empty" th:if="${#lists.isEmpty(items)}">
+                <p>Chưa có thông báo nào. Khi bạn đặt vé, thanh toán hay vào rạp, thông báo sẽ hiện ở đây.</p>
+                <a class="s-btn s-btn--primary" th:href="@{/movies/showing}">Xem phim đang chiếu</a>
+            </div>
+
+            <div class="s-notes" th:unless="${#lists.isEmpty(items)}">
+                <a class="s-note" th:each="n : ${items}" th:href="@{/notifications/{id}/open(id=${n.id})}"
+                   th:classappend="${!n.read} ? 'is-unread'">
+                    <i class="bi" aria-hidden="true"
+                       th:classappend="${n.type == 'DatVe'} ? 'bi-ticket-perforated' : (${n.type == 'ThanhToan'} ? 'bi-check2-circle' : (${n.type == 'Huy'} ? 'bi-x-circle' : (${n.type == 'HoanTien'} ? 'bi-arrow-counterclockwise' : (${n.type == 'SoatVe'} ? 'bi-door-open' : (${n.type == 'HangThanhVien'} ? 'bi-award' : 'bi-bell')))))"></i>
+                    <div>
+                        <p class="s-note__title"><span class="s-sr" th:if="${!n.read}">Chưa đọc. </span><th:block th:text="${n.title}">Tiêu đề</th:block></p>
+                        <p class="s-note__body" th:if="${n.body != null}" th:text="${n.body}">Nội dung</p>
+                    </div>
+                    <time th:attr="datetime=${n.iso},title=${n.time}" th:text="${n.ago}">Vừa xong</time>
+                </a>
+            </div>
+
+            <nav class="s-notes__pager" aria-label="Trang" th:if="${page.totalPages > 1}">
+                <a class="s-btn s-btn--ghost s-btn--sm" th:if="${page.hasPrevious()}" th:href="@{/notifications(page=${page.number})}">Mới hơn</a>
+                <a class="s-btn s-btn--ghost s-btn--sm" th:if="${page.hasNext()}" th:href="@{/notifications(page=${page.number + 2})}">Cũ hơn</a>
+            </nav>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+</body>
+</html>

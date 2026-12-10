@@ -34,6 +34,14 @@ public class AuthController {
 
     @PostMapping("/register")
     public String registerUser(@ModelAttribute("registerDTO") RegisterDTO dto, Model model) {
+        if (dto.getMatKhau() == null || dto.getMatKhau().isBlank()) {
+            model.addAttribute("error", "Mật khẩu không được để trống.");
+            return "register";
+        }
+        if (!dto.getMatKhau().equals(dto.getNhapLaiMatKhau())) {
+            model.addAttribute("error", "Hai mật khẩu chưa khớp.");
+            return "register";
+        }
         if (accountRepository.existsByEmail(dto.getEmail())) {
             model.addAttribute("error", "Email này đã được sử dụng!");
             return "register";

@@ -19,6 +19,13 @@ public interface MovieRepository extends JpaRepository<Movie, Integer> {
 
         List<Movie> findByTrangThai(TrangThaiPhim trangThai);
 
+        // Phim đang chiếu bán được nhiều vé nhất (bỏ đơn đã hủy), dùng cho dải "Top phim bán chạy"
+        @Query(value = "SELECT p.MaPhim FROM VE v JOIN DATVE dv ON v.MaDatVe = dv.MaDatVe "
+                        + "JOIN SUATCHIEU s ON v.MaSuatChieu = s.MaSuatChieu JOIN PHIM p ON s.MaPhim = p.MaPhim "
+                        + "WHERE dv.TrangThai <> 'Huy' AND p.TrangThai = 'DangChieu' "
+                        + "GROUP BY p.MaPhim ORDER BY COUNT(v.MaVe) DESC, p.MaPhim LIMIT 10", nativeQuery = true)
+        List<Integer> findTopSellingShowingMovieIds();
+
         // Lấy đúng 4 phim theo trạng thái, sắp xếp mới nhất (Tránh kéo toàn bộ DB)
         List<Movie> findTop4ByTrangThaiOrderByNgayKhoiChieuDesc(TrangThaiPhim trangThai);
 
@@ -28,13 +35,19 @@ public interface MovieRepository extends JpaRepository<Movie, Integer> {
         Page<Movie> findRelatedMovies(@org.springframework.data.repository.query.Param("movieId") Integer movieId,
                         @org.springframework.data.repository.query.Param("quocGia") String quocGia, Pageable pageable);
 
-        @Query(value = "SELECT COUNT(ma_phim) FROM phim GROUP BY trang_thai ORDER BY trang_thai", nativeQuery = true)
-        List<Long> getMovieCountByStatus();
 
         @Modifying
         @Transactional
         @Query("UPDATE Movie m SET m.trangThai = com.example.project_web_cinema.entity.movie.TrangThaiPhim.Online WHERE m.ngayKetThucChieu < CURRENT_DATE AND m.trangThai != com.example.project_web_cinema.entity.movie.TrangThaiPhim.Online")
         int updateExpiredMoviesToOnline();
+
+        // Phim sắp chiếu đã tới ngày khởi chiếu (và chưa hết hạn) chuyển sang Đang chiếu
+        @Modifying
+        @Transactional
+        @Query("UPDATE Movie m SET m.trangThai = com.example.project_web_cinema.entity.movie.TrangThaiPhim.DangChieu "
+                        + "WHERE m.trangThai = com.example.project_web_cinema.entity.movie.TrangThaiPhim.SapChieu "
+                        + "AND m.ngayKhoiChieu <= CURRENT_DATE AND (m.ngayKetThucChieu IS NULL OR m.ngayKetThucChieu >= CURRENT_DATE)")
+        int updateReleasedMoviesToNowShowing();
 
         // Slider sắp chiếu
         @Query(value = "SELECT MaPhim, TenPhim, Poster, NgayKhoiChieu, Trailer " +

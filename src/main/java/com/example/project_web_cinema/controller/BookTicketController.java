@@ -12,9 +12,17 @@ import org.springframework.web.bind.annotation.PathVariable;
 public class BookTicketController {
 
     private final SeatSelectionService seatSelectionService;
+    private final com.example.project_web_cinema.repository.BookingRepository bookingRepository;
 
     @GetMapping("/book/showtime/{id}")
     public String showSeatSelection(@PathVariable Integer id, Model model) {
+        // Không mở sơ đồ ghế cho suất đã bắt đầu hoặc thuộc phim không bán vé (Online, ngừng chiếu)
+        String movieStatus = bookingRepository.movieStatusOfShowtime(id);
+        Long secs = bookingRepository.secondsUntilShowtime(id);
+        if (movieStatus == null || secs == null) return "redirect:/?error=ShowtimeNotFound";
+        if ((!"DangChieu".equals(movieStatus) && !"SapChieu".equals(movieStatus)) || secs <= 0) {
+            return "redirect:/?error=ShowtimeClosed";
+        }
         try {
             model.addAttribute("data", seatSelectionService.getSeatSelectionData(id));
             return "user/seat-selection";

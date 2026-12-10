@@ -24,7 +24,7 @@ public class CinemaBookingServiceImpl implements CinemaBookingService {
 
     @Override
     public List<BookingDTOs.CinemaResDTO> getCinemasByMovie(Integer movieId) {
-        String sql = "SELECT DISTINCT c.MaRap, c.TenRap FROM SUATCHIEU s JOIN PHONGCHIEU r ON s.MaPhong = r.MaPhong JOIN RAPPHIM c ON r.MaRap = c.MaRap WHERE s.MaPhim = ?";
+        String sql = "SELECT DISTINCT c.MaRap, c.TenRap FROM SUATCHIEU s JOIN PHONGCHIEU r ON s.MaPhong = r.MaPhong JOIN RAPPHIM c ON r.MaRap = c.MaRap WHERE s.MaPhim = ? AND COALESCE(c.TrangThai,'HoatDong') = 'HoatDong' AND COALESCE(r.TrangThai,'HoatDong') = 'HoatDong'";
         List<Object[]> rows = entityManager.createNativeQuery(sql).setParameter(1, movieId).getResultList();
         List<BookingDTOs.CinemaResDTO> result = new ArrayList<>();
         for (Object[] r : rows) {
@@ -53,7 +53,7 @@ public class CinemaBookingServiceImpl implements CinemaBookingService {
     @Override
     public List<BookingDTOs.SeatResDTO> getSeats(Integer roomId, Integer showtimeId) {
         String sql = "SELECT g.MaGhe, g.SoGhe, lg.TenLoaiGhe, lg.GiaPhuThu, " +
-                "(SELECT COUNT(*) FROM VE v JOIN DATVE dv ON v.MaDatVe = dv.MaDatVe WHERE v.MaGhe = g.MaGhe AND v.MaSuatChieu = ? AND dv.TrangThai != 'DaHuy') as DaDat "
+                "(SELECT COUNT(*) FROM VE v JOIN DATVE dv ON v.MaDatVe = dv.MaDatVe WHERE v.MaGhe = g.MaGhe AND v.MaSuatChieu = ? AND dv.TrangThai != 'Huy') as DaDat, COALESCE(g.TrangThai,'HoatDong') "
                 +
                 "FROM GHE g JOIN LOAIGHE lg ON g.MaLoaiGhe = lg.MaLoaiGhe WHERE g.MaPhong = ?";
 
@@ -64,7 +64,9 @@ public class CinemaBookingServiceImpl implements CinemaBookingService {
 
         for (Object[] r : rows) {
             Integer maGhe = (Integer) r[0];
-            boolean isBooked = ((Number) r[4]).intValue() > 0;
+            boolean isBroken = "Hong".equals(r[5]);
+            // Ghế hỏng hiện như ghế đã có người, khách không chọn được
+            boolean isBooked = ((Number) r[4]).intValue() > 0 || isBroken;
 
             // Kiểm tra ghế có đang bị ai đó giữ trong RAM không
             String lockKey = showtimeId + "_" + maGhe;
@@ -78,6 +80,7 @@ public class CinemaBookingServiceImpl implements CinemaBookingService {
             dto.setGiaPhuThu(((Number) r[3]).doubleValue());
             dto.setIsBooked(isBooked);
             dto.setIsLocked(isLocked);
+            dto.setIsUnavailable(isBroken);
             seats.add(dto);
         }
         return seats;

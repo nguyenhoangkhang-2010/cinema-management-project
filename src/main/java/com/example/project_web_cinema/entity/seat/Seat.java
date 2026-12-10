@@ -29,6 +29,10 @@ public class Seat {
     private TypeOfSeat maLoaiGhe;
     @Column(name = "SoGhe", nullable = false, length = 10)
     private String soGhe;
+    // HoatDong | Hong. Ghế hỏng không bán được.
+    @Column(name = "TrangThai", length = 20)
+    @Builder.Default
+    private String trangThai = "HoatDong";
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaPhong", nullable = false)
     private Room room;

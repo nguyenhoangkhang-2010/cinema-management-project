@@ -109,7 +109,7 @@ public class AdminMovieController {
     }
 
     // 7. Xử lý xóa phim
-    @GetMapping("/delete/{id}")
+    @PostMapping("/delete/{id}")
     public String deleteMovie(@PathVariable Integer id) {
         movieRepository.deleteById(id);
         return "redirect:/admin/movies";

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chuyển khoản - Cinema All Star</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body class="site">
+<header th:replace="~{user/fragments/site :: nav('')}"></header>
+
+<main id="main" class="s-buy" th:with="pending=${state.trangThai == 'ChoThanhToan'}">
+    <div class="s-wrap s-done">
+        <div class="s-done__head">
+            <ol th:replace="~{user/fragments/site :: journey(3)}"></ol>
+            <h1 class="s-hall__title" th:text="${pending} ? 'Chuyển khoản để nhận vé' : 'Đơn đã hủy'">Chuyển khoản để nhận vé</h1>
+            <p class="s-lede" th:if="${pending}">Quét mã bằng app ngân hàng hoặc ví điện tử. Số tiền và nội dung đã điền sẵn, đừng sửa nội dung.</p>
+            <p class="s-lede" th:unless="${pending}">Đơn không được thanh toán trong thời gian giữ ghế nên đã tự hủy, ghế đã mở bán lại. Nếu bạn đã chuyển tiền, liên hệ quầy vé để được hoàn tiền.</p>
+        </div>
+
+        <section class="s-transfer" th:if="${pending}" aria-labelledby="trTitle"
+                 th:attr="data-status-url=@{/payment/status/{id}(id=${state.maDatVe})},data-success-url=@{/payment/success(orderId=${state.maDatVe})},data-seconds=${state.giayConLai}">
+            <div class="s-transfer__qr">
+                <div class="s-qr__img" th:attr="data-qr=${qrPayload}" role="img" aria-label="Mã VietQR chuyển khoản"></div>
+                <p class="s-transfer__scan">VietQR, quét được bằng app ngân hàng, MoMo, ZaloPay</p>
+            </div>
+
+            <div class="s-transfer__info">
+                <h2 class="s-transfer__title" id="trTitle">Hoặc chuyển khoản thủ công</h2>
+                <dl class="s-transfer__facts">
+                    <div><dt>Ngân hàng</dt><dd th:text="${bank.bankName}">Ngân hàng</dd></div>
+                    <div><dt>Số tài khoản</dt>
+                        <dd><span th:text="${bank.accountNo}">0000</span>
+                            <button type="button" class="s-copy" th:attr="data-copy=${bank.accountNo}">Sao chép</button></dd></div>
+                    <div th:if="${!#strings.isEmpty(bank.accountName)}"><dt>Chủ tài khoản</dt><dd th:text="${bank.accountName}">Tên</dd></div>
+                    <div><dt>Số tiền</dt>
+                        <dd><strong class="s-transfer__amount" th:text="${#numbers.formatDecimal(amount, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+                            <button type="button" class="s-copy" th:attr="data-copy=${amount}">Sao chép</button></dd></div>
+                    <div><dt>Nội dung</dt>
+                        <dd><strong class="s-transfer__note" th:text="${note}">AS36</strong>
+                            <button type="button" class="s-copy" th:attr="data-copy=${note}">Sao chép</button></dd></div>
+                </dl>
+
+                <p class="s-transfer__status" role="status" aria-live="polite">
+                    <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                    <span id="trStatus">Đang chờ nhân viên xác nhận tiền về. Trang tự chuyển sang vé khi xong.</span>
+                </p>
+                <p class="s-transfer__deadline">Giữ ghế đến <strong th:text="${state.hanThanhToan}">--</strong>,
+                    còn <strong id="trLeft" class="s-transfer__left">--:--</strong>.</p>
+
+                <dl class="s-transfer__order" th:if="${booking != null}">
+                    <div><dt>Phim</dt><dd th:text="${booking.tenPhim}">Phim</dd></div>
+                    <div><dt>Suất</dt><dd th:text="${booking.gioBatDau} + ', ' + ${booking.ngayChieu}">--</dd></div>
+                    <div><dt>Ghế</dt><dd th:text="${booking.danhSachGhe}">A1</dd></div>
+                </dl>
+
+                <form th:action="@{/payment/cancel/{id}(id=${state.maDatVe})}" method="post"
+                      onsubmit="return confirm('Hủy đơn này và trả ghế? Nếu đã chuyển tiền, đừng hủy: chờ nhân viên xác nhận.')">
+                    <button type="submit" class="s-btn s-btn--ghost">Hủy đơn</button>
+                </form>
+            </div>
+        </section>
+
+        <div class="s-done__actions" th:unless="${pending}">
+            <a class="s-btn s-btn--primary" th:href="@{/}">Đặt vé khác</a>
+            <a class="s-btn s-btn--ghost" th:href="@{/user/history}">Vé của tôi</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+<script>
+(function () {
+    document.querySelectorAll('.s-copy').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (!navigator.clipboard) return;
+            navigator.clipboard.writeText(b.dataset.copy).then(function () {
+                b.textContent = 'Đã chép';
+                setTimeout(function () { b.textContent = 'Sao chép'; }, 1500);
+            });
+        });
+    });
+
+    var box = document.querySelector('.s-transfer');
+    if (!box) return;
+    var left = parseInt(box.dataset.seconds, 10) || 0;
+    var leftEl = document.getElementById('trLeft');
+    var statusEl = document.getElementById('trStatus');
+    var end = Date.now() + left * 1000;
+
+    function tick() {
+        var s = Math.max(0, Math.round((end - Date.now()) / 1000));
+        leftEl.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        if (s <= 0) statusEl.textContent = 'Hết thời gian giữ ghế. Đơn sẽ tự hủy trong ít phút nếu chưa được xác nhận.';
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    function poll() {
+        fetch(box.dataset.statusUrl, { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (!d) return;
+                if (d.status === 'DaThanhToan') { location.href = box.dataset.successUrl; return; }
+                if (d.status !== 'ChoThanhToan') { location.reload(); return; }
+                end = Date.now() + d.secondsLeft * 1000;
+            })
+            .catch(function () {});
+    }
+    setInterval(function () { if (!document.hidden) poll(); }, 5000);
+})();
+</script>
+</body>
+</html>

@@ -25,4 +25,5 @@ public class CinemaDTO {
     private String soDienThoai;
 
     private Integer soLuongPhong;
+    private String trangThai; // HoatDong | TamNgung
 }

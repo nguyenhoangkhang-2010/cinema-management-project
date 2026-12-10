@@ -32,6 +32,7 @@ public class AdminController {
     @GetMapping("/admin/dashboard")
     public String adminDashboard(Model model) {
         model.addAttribute("admin", adminService.getAdminHome());
+        model.addAllAttributes(adminService.getDashboardExtras());
         return "admin/admin_dashboard";
     }
 

@@ -68,7 +68,7 @@ public class AdminShowtimeController {
         return "redirect:/admin/showtimes";
     }
 
-    @GetMapping("/delete/{id}")
+    @PostMapping("/delete/{id}")
     public String delete(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
         try {
             showtimeService.deleteShowtime(id);

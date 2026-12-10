@@ -1,69 +1,185 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title th:text="${pageTitle} + ' - Cinema All Star'"></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${pageTitle} + ' - Cinema All Star'">Phim - Cinema All Star</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
-<body class="bg-light">
-    <!-- Nhúng Header Chuẩn -->
-    <div th:replace="~{user/home :: nav}"></div>
+<body class="site" th:with="isSoon=${type == 'coming-soon'}, isOnline=${type == 'online'}">
 
-    <div class="container py-5">
-        <h2 class="fw-bold mb-4 border-start border-warning border-4 ps-3 text-uppercase" th:text="${pageTitle}"></h2>
-        
-        <!-- Filter Form -->
-        <div class="card border-0 shadow-sm rounded-4 mb-5">
-            <div class="card-body p-4">
-                <form th:action="@{'/movies/' + ${type}}" method="get" class="row g-3 align-items-end">
-                    <div class="col-md-5"><label class="form-label fw-bold small text-muted">Tên phim</label><input type="text" name="search" th:value="${param.search}" class="form-control bg-light" placeholder="Nhập tên phim..."></div>
-                    <div class="col-md-2"><label class="form-label fw-bold small text-muted">Quốc gia</label><input type="text" name="quocGia" th:value="${param.quocGia}" class="form-control bg-light" placeholder="VD: Mỹ"></div>
-                    <div class="col-md-2"><label class="form-label fw-bold small text-muted">Độ tuổi</label><input type="number" name="doTuoi" th:value="${param.doTuoi}" class="form-control bg-light" placeholder="VD: 18"></div>
-                    <div class="col-md-3"><button class="btn btn-warning w-100 fw-bold" type="submit"><i class="bi bi-funnel-fill me-1"></i> Lọc Kết Quả</button></div>
-                </form>
+<header th:replace="~{user/fragments/site :: nav(${type == 'coming-soon'} ? 'upcoming' : (${type == 'online'} ? 'online' : 'showing'))}"></header>
+
+<main id="main">
+    <section class="s-pagehead">
+        <div class="s-wrap">
+            <nav class="s-crumbs" aria-label="Vị trí">
+                <a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span><span>Phim</span>
+            </nav>
+            <div class="s-pagehead__row">
+                <div>
+                    <h1 class="s-display s-h2" th:text="${pageTitle}">Phim đang chiếu</h1>
+                    <p class="s-lede" th:if="${isSoon}">Lịch khởi chiếu tại hệ thống rạp. Mở chi tiết phim để xem trailer và nội dung.</p>
+                    <p class="s-lede" th:if="${isOnline}">Phim có sẵn để xem trực tuyến.</p>
+                    <p class="s-lede" th:unless="${isSoon or isOnline}">Phim đang có suất chiếu. Chọn phim để xem lịch và đặt vé.</p>
+                </div>
+                <span class="s-count" th:text="${moviePage.totalElements} + ' phim'">12 phim</span>
+            </div>
+
+            <!-- Bộ lọc theo tham số sẵn có của hệ thống: tên, quốc gia, độ tuổi -->
+            <form class="s-filter" th:action="@{'/movies/' + ${type}}" method="get" role="search">
+                <div class="s-field">
+                    <label for="fSearch">Tên phim</label>
+                    <input class="s-input" id="fSearch" type="search" name="search" th:value="${param.search}" placeholder="Nhập tên phim">
+                </div>
+                <div class="s-field">
+                    <label for="fCountry">Quốc gia (đúng tên)</label>
+                    <input class="s-input" id="fCountry" type="text" name="quocGia" th:value="${param.quocGia}" placeholder="Ví dụ: Việt Nam">
+                </div>
+                <div class="s-field">
+                    <label for="fAge">Phân loại độ tuổi</label>
+                    <select class="s-select" id="fAge" name="doTuoi">
+                        <option value="">Mọi độ tuổi</option>
+                        <option th:each="a : ${ {0, 13, 16, 18} }" th:value="${a}" th:text="${a == 0} ? 'P, mọi lứa tuổi' : 'T' + ${a}"
+                                th:selected="${param.doTuoi != null and param.doTuoi[0] == '' + a}"></option>
+                    </select>
+                </div>
+                <div style="display:flex; gap: var(--s-space-2)">
+                    <button class="s-btn s-btn--primary" type="submit"><i class="bi bi-search" aria-hidden="true"></i>Lọc</button>
+                    <a class="s-btn s-btn--ghost" th:href="@{'/movies/' + ${type}}"
+                       th:if="${param.search != null or param.quocGia != null or param.doTuoi != null}">Bỏ lọc</a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- ===== Sắp chiếu: dòng thời gian theo ngày khởi chiếu ===== -->
+    <section class="s-section s-section--tight" th:if="${isSoon}">
+        <div class="s-wrap">
+            <ol class="s-timeline" th:unless="${moviePage.empty}">
+                <li class="s-timeline__item" th:each="m, it : ${moviePage.content}"
+                    th:with="prev=${it.index > 0} ? ${moviePage.content[it.index - 1]} : null,
+                             mon=${m.ngayKhoiChieu != null} ? ${#temporals.format(m.ngayKhoiChieu, 'MM/yyyy')} : 'none',
+                             prevMon=${prev != null and prev.ngayKhoiChieu != null} ? ${#temporals.format(prev.ngayKhoiChieu, 'MM/yyyy')} : (${prev != null} ? 'none' : '')">
+                    <h2 class="s-timeline__month" th:if="${mon != prevMon}"
+                        th:text="${mon == 'none'} ? 'Chưa có ngày khởi chiếu' : 'Tháng ' + ${mon}">Tháng 07/2026</h2>
+                    <article class="s-timeline__row">
+                        <div class="s-timeline__date" th:if="${m.ngayKhoiChieu != null}">
+                            <span class="s-timeline__day" th:text="${#temporals.format(m.ngayKhoiChieu, 'dd')}">15</span>
+                            <span class="s-timeline__dow" th:text="${ {'Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy','Chủ nhật'}[m.ngayKhoiChieu.dayOfWeek.value - 1] }">Thứ tư</span>
+                        </div>
+                        <div class="s-timeline__date" th:unless="${m.ngayKhoiChieu != null}"><span class="s-timeline__dow">Sẽ cập nhật</span></div>
+                        <a class="s-timeline__poster" th:href="@{'/movies/detail/' + ${m.maPhim}}" th:attr="aria-label='Chi tiết ' + ${m.tenPhim}">
+                            <img th:if="${m.poster != null and m.poster != ''}" th:src="${m.poster}" alt="" loading="lazy">
+                            <span class="s-noimg" th:unless="${m.poster != null and m.poster != ''}"><i class="bi bi-film" aria-hidden="true"></i></span>
+                        </a>
+                        <div class="s-timeline__body">
+                            <p class="s-timeline__facts">
+                                <span class="s-tag s-tag--age" th:text="${m.doTuoi != null and m.doTuoi > 0} ? 'T' + ${m.doTuoi} : 'P'">P</span>
+                                <span th:if="${m.dsTheLoai != null and !#lists.isEmpty(m.dsTheLoai)}" th:text="${#strings.listJoin(m.dsTheLoai.![tenLoai], ', ')}">Hành động</span>
+                                <span th:if="${m.thoiLuong != null}" th:text="${m.thoiLuong} + ' phút'">120 phút</span>
+                                <span th:if="${m.quocGia != null}" th:text="${m.quocGia}">USA</span>
+                            </p>
+                            <h3 class="s-timeline__title"><a th:href="@{'/movies/detail/' + ${m.maPhim}}" th:text="${m.tenPhim}">Tên phim</a></h3>
+                            <p class="s-timeline__desc" th:if="${m.moTa != null and m.moTa != ''}" th:text="${m.moTa}">Mô tả</p>
+                            <div class="s-timeline__actions">
+                                <a th:if="${m.trailer != null and m.trailer != ''}" class="s-btn s-btn--sm" th:href="${m.trailer}" target="_blank" rel="noopener">
+                                    <i class="bi bi-play-fill" aria-hidden="true"></i>Xem trailer
+                                </a>
+                                <a class="s-btn s-btn--ghost s-btn--sm" th:href="@{'/movies/detail/' + ${m.maPhim}}">Chi tiết phim</a>
+                            </div>
+                        </div>
+                    </article>
+                </li>
+            </ol>
+            <div class="s-empty" th:if="${moviePage.empty}">
+                <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                <strong>Chưa có phim sắp chiếu phù hợp</strong>
+                <span>Thử bỏ bớt điều kiện lọc.</span>
+                <a class="s-btn s-btn--ghost s-btn--sm" th:href="@{'/movies/' + ${type}}">Xem tất cả</a>
             </div>
         </div>
-        
-        <!-- Grid Danh Sách Phim -->
-        <div class="row row-cols-1 row-cols-md-4 g-4 mb-5">
-            <div class="col" th:each="movie : ${moviePage.content}">
-                <div class="card border-0 movie-card shadow-sm h-100 position-relative">
-                    <img th:src="${movie.poster != null} ? ${movie.poster} : 'https://placehold.co/350x500'" class="card-img-top" style="height: 380px; object-fit: cover;">
-                    <div class="card-body text-center p-3">
-                        <h6 class="fw-bold text-dark text-truncate mb-1" th:text="${movie.tenPhim}"></h6>
-                        <span class="text-muted small"><span th:text="${movie.quocGia}"></span> | <span th:text="${movie.thoiLuong}"></span>' | <span class="badge bg-secondary">T<span th:text="${movie.doTuoi}"></span></span></span>
+    </section>
+
+    <!-- ===== Đang chiếu / online: khám phá dạng lưới, lọc thể loại khi tất cả phim nằm trên một trang ===== -->
+    <section class="s-section s-section--tight" th:unless="${isSoon}">
+        <div class="s-wrap">
+            <div class="s-chips s-genrebar" id="genreChips" role="group" aria-label="Lọc theo thể loại"
+                 th:if="${moviePage.totalPages == 1 and moviePage.totalElements > 3}">
+                <button class="s-chip" type="button" data-genre="" aria-pressed="true">Tất cả thể loại</button>
+            </div>
+            <div class="s-grid s-grid--discover" id="movieGrid">
+                <article class="s-card" th:each="m : ${moviePage.content}"
+                         th:attr="data-genres=${m.dsTheLoai != null ? #strings.listJoin(m.dsTheLoai.![tenLoai], '|') : ''}">
+                    <a class="s-card__frame" th:href="@{'/movies/detail/' + ${m.maPhim}}" th:attr="aria-label='Chi tiết ' + ${m.tenPhim}">
+                        <img th:if="${m.poster != null and m.poster != ''}" th:src="${m.poster}" alt="" loading="lazy">
+                        <span class="s-noimg" th:unless="${m.poster != null and m.poster != ''}"><i class="bi bi-film" aria-hidden="true"></i></span>
+                        <span class="s-card__corner"><span class="s-tag s-tag--age" th:text="${m.doTuoi != null and m.doTuoi > 0} ? 'T' + ${m.doTuoi} : 'P'">P</span></span>
+                    </a>
+                    <a class="s-card__title" th:href="@{'/movies/detail/' + ${m.maPhim}}" th:text="${m.tenPhim}">Tên phim</a>
+                    <span class="s-card__genre" th:if="${m.dsTheLoai != null and !#lists.isEmpty(m.dsTheLoai)}"
+                          th:text="${#strings.listJoin(m.dsTheLoai.![tenLoai], ', ')}">Hài, Gia đình</span>
+                    <div class="s-meta">
+                        <span th:if="${m.thoiLuong != null}" th:text="${m.thoiLuong} + ' phút'">120 phút</span>
+                        <span th:if="${m.quocGia != null}" th:text="${m.quocGia}">Việt Nam</span>
                     </div>
-                    <div class="card-hover-actions">
-                        <a th:href="@{'/movies/detail/' + ${movie.maPhim}}" class="btn btn-outline-light fw-bold mb-2 w-75 rounded-pill">CHI TIẾT</a>
-                        <a th:if="${movie.trangThai.name() == 'DangChieu'}" th:href="@{'/book/' + ${movie.maPhim}}" class="btn btn-danger fw-bold w-75 rounded-pill">ĐẶT VÉ</a>
+                    <div class="s-card__actions">
+                        <a th:if="${m.trangThai.name() == 'DangChieu'}" class="s-btn s-btn--primary s-btn--sm" th:href="@{'/book/' + ${m.maPhim}}">Đặt vé</a>
+                        <a th:if="${m.trangThai.name() == 'Online'}" class="s-btn s-btn--primary s-btn--sm" th:href="@{'/watch/' + ${m.maPhim}}">Xem ngay</a>
+                        <a class="s-btn s-btn--ghost s-btn--sm" th:href="@{'/movies/detail/' + ${m.maPhim}}">Chi tiết</a>
                     </div>
+                </article>
+
+                <div class="s-empty" id="genreNone" hidden>
+                    <i class="bi bi-funnel" aria-hidden="true"></i>
+                    <strong>Không có phim thuộc thể loại này</strong>
+                    <span>Chọn thể loại khác.</span>
+                </div>
+                <div class="s-empty" th:if="${moviePage.empty}">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <strong>Không có phim phù hợp</strong>
+                    <span>Thử bỏ bớt điều kiện lọc hoặc tìm theo tên khác.</span>
+                    <a class="s-btn s-btn--ghost s-btn--sm" th:href="@{'/movies/' + ${type}}">Xem tất cả</a>
                 </div>
             </div>
-            <div th:if="${moviePage.empty}" class="col-12 text-center text-muted py-5"><i class="bi bi-inbox fs-1"></i><p>Không tìm thấy phim nào phù hợp.</p></div>
-        </div>
-        
-        <!-- Pagination -->
-        <div class="d-flex justify-content-center" th:if="${moviePage.totalPages > 1}">
-            <nav>
-                <ul class="pagination shadow-sm">
-                    <li class="page-item" th:classappend="${moviePage.first ? 'disabled' : ''}">
-                        <a class="page-link text-dark" th:href="@{'/movies/' + ${type}(page=${moviePage.number}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi})}">&laquo;</a>
-                    </li>
-                    <li class="page-item" th:each="i : ${#numbers.sequence(1, moviePage.totalPages)}" th:classappend="${moviePage.number == (i - 1) ? 'active bg-warning border-warning' : ''}">
-                        <a class="page-link text-dark" th:href="@{'/movies/' + ${type}(page=${i}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi})}" th:text="${i}"></a>
-                    </li>
-                    <li class="page-item" th:classappend="${moviePage.last ? 'disabled' : ''}">
-                        <a class="page-link text-dark" th:href="@{'/movies/' + ${type}(page=${moviePage.number + 2}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi})}">&raquo;</a>
-                    </li>
-                </ul>
+            <nav class="s-pager" aria-label="Phân trang" th:if="${moviePage.totalPages > 1}">
+                <a th:unless="${moviePage.first}" th:href="@{'/movies/' + ${type}(page=${moviePage.number}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi})}" aria-label="Trang trước"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                <span th:if="${moviePage.first}" class="is-off" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+                <a th:each="i : ${#numbers.sequence(1, moviePage.totalPages)}"
+                   th:href="@{'/movies/' + ${type}(page=${i}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi})}"
+                   th:text="${i}" th:attr="aria-current=${moviePage.number == i - 1} ? 'page' : null">1</a>
+                <a th:unless="${moviePage.last}" th:href="@{'/movies/' + ${type}(page=${moviePage.number + 2}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi})}" aria-label="Trang sau"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <span th:if="${moviePage.last}" class="is-off" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
             </nav>
         </div>
-    </div>
+    </section>
+</main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Load Script cho Mega Menu -->
-    <script th:replace="~{user/home :: megaMenuScript}"></script>
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+<script>
+(function () {
+    // Lọc thể loại trên phía trình duyệt: chỉ bật khi mọi phim đã nằm trên trang này
+    var chips = document.getElementById('genreChips');
+    if (!chips) return;
+    var cards = Array.prototype.slice.call(document.querySelectorAll('#movieGrid .s-card'));
+    var counts = {};
+    cards.forEach(function (c) { (c.dataset.genres || '').split('|').filter(Boolean).forEach(function (g) { counts[g] = (counts[g] || 0) + 1; }); });
+    Object.keys(counts).sort().forEach(function (g) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 's-chip'; b.dataset.genre = g; b.setAttribute('aria-pressed', 'false');
+        b.textContent = g + ' (' + counts[g] + ')';
+        chips.appendChild(b);
+    });
+    chips.addEventListener('click', function (e) {
+        var b = e.target.closest('.s-chip'); if (!b) return;
+        var g = b.dataset.genre, shown = 0;
+        chips.querySelectorAll('.s-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        cards.forEach(function (c) { var ok = !g || (c.dataset.genres || '').split('|').indexOf(g) > -1; c.hidden = !ok; if (ok) shown++; });
+        document.getElementById('genreNone').hidden = shown > 0;
+    });
+})();
+</script>
 </body>
 </html>

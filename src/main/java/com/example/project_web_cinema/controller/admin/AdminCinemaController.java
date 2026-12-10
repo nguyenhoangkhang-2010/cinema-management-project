@@ -53,7 +53,7 @@ public class AdminCinemaController {
         return "redirect:/admin/cinemas";
     }
 
-    @GetMapping("/delete/{id}")
+    @PostMapping("/delete/{id}")
     public String deleteCinema(@PathVariable Integer id) {
         adminCinemaService.deleteCinema(id);
         return "redirect:/admin/cinemas";

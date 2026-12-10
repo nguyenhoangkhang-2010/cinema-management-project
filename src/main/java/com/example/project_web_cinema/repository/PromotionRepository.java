@@ -14,11 +14,13 @@ public interface PromotionRepository extends JpaRepository<Promotion, Integer> {
 
     List<Promotion> findAllByOrderByMaKhuyenMaiDesc();
 
+    java.util.Optional<Promotion> findByMaCodeIgnoreCase(String maCode);
+
     @Query(value = "SELECT MaKhuyenMai, TenKhuyenMai, MoTa, PhanTramGiam, NgayBatDau, NgayKetThuc, Poster " +
-            "FROM KHUYENMAI WHERE TrangThai = 'HoatDong' AND CURRENT_DATE() BETWEEN NgayBatDau AND NgayKetThuc", nativeQuery = true)
+            "FROM KHUYENMAI WHERE TrangThai = 'HoatDong' AND (MaCode IS NULL OR MaCode = '') AND CURRENT_DATE() BETWEEN NgayBatDau AND NgayKetThuc", nativeQuery = true)
     List<Object[]> findActivePromotionsNative();
 
     @Query(value = "SELECT MaKhuyenMai, TenKhuyenMai, MoTa, PhanTramGiam, NgayBatDau, NgayKetThuc, Poster " +
-            "FROM KHUYENMAI WHERE TrangThai = 'HoatDong' ORDER BY PhanTramGiam DESC LIMIT 3", nativeQuery = true)
+            "FROM KHUYENMAI WHERE TrangThai = 'HoatDong' AND (MaCode IS NULL OR MaCode = '') ORDER BY PhanTramGiam DESC LIMIT 3", nativeQuery = true)
     List<Object[]> findFeaturedPromotionsNative();
 }

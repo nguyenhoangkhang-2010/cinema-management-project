@@ -15,4 +15,7 @@ public class RoomDTO {
     private Integer soLuongGhe;
     private Integer maRap;
     private String tenRap;
+    private String loaiPhong; // 2D | 3D | IMAX | 4DX
+    private String trangThai; // HoatDong | TamNgung
+    private Long soGheHong;
 }

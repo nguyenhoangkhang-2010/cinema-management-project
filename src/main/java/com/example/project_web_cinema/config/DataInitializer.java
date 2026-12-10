@@ -5,59 +5,84 @@ import com.example.project_web_cinema.entity.account.LoaiTaiKhoan;
 import com.example.project_web_cinema.entity.account.TrangThaiTaiKhoan;
 import com.example.project_web_cinema.entity.account.VaiTro;
 import com.example.project_web_cinema.repository.AccountRepository;
-import com.example.project_web_cinema.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDate;
+import java.security.SecureRandom;
+import java.util.Base64;
 
+/**
+ * Khởi tạo tài khoản admin gốc.
+ * Cấu hình trong application.properties (không commit file này):
+ *   app.admin.email=admin@gmail.com
+ *   app.admin.password=...   (bỏ trống thì hệ thống tự sinh mật khẩu ngẫu nhiên khi tạo mới)
+ */
 @Component
 public class DataInitializer implements CommandLineRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
+
     private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public DataInitializer(AccountRepository accountRepository, PasswordEncoder passwordEncoder){
+    @Value("${app.admin.email:admin@gmail.com}")
+    private String adminEmail;
+
+    @Value("${app.admin.password:}")
+    private String adminPassword;
+
+    public DataInitializer(AccountRepository accountRepository, PasswordEncoder passwordEncoder) {
         this.accountRepository = accountRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
     @Override
-    public void run(String... args) throws Exception {
-        accountRepository.findByEmail("admin@gmail.com").ifPresentOrElse(
+    public void run(String... args) {
+        accountRepository.findByEmail(adminEmail).ifPresentOrElse(
                 admin -> {
-                    if ("123456".equals(admin.getMatKhau())) {
-
-                        admin.setMatKhau(passwordEncoder.encode("123456"));
-
-                        admin.setCapDo(3);
+                    // Mật khẩu đang lưu dạng chữ thường (chưa băm BCrypt) -> băm lại để không lưu plaintext
+                    String stored = admin.getMatKhau();
+                    if (stored != null && !stored.startsWith("$2")) {
+                        String raw = !adminPassword.isBlank() ? adminPassword : stored;
+                        admin.setMatKhau(passwordEncoder.encode(raw));
                         admin.setVaiTro(VaiTro.Admin);
-                        admin.setLoaiTaiKhoan(LoaiTaiKhoan.VIP_Pro);
                         admin.setTrangThai(TrangThaiTaiKhoan.HoatDong);
-
                         accountRepository.save(admin);
-
-                        System.out.println("=========================================================================");
-                        System.out.println("DATA INITIALIZER: ĐÃ PHÁT HIỆN ADMIN GỐC TRONG MYSQL!");
-                        System.out.println("Đã tự động băm mã hóa mật khẩu '123456' thành chuỗi BCrypt an toàn thành công.");
-                        System.out.println("=========================================================================");
+                        log.info("DATA INITIALIZER: Đã băm BCrypt mật khẩu của tài khoản admin {}", adminEmail);
                     }
                 },
                 () -> {
+                    boolean generated = adminPassword.isBlank();
+                    String raw = generated ? randomPassword() : adminPassword;
+
                     Account newAdmin = Account.builder()
                             .hoTen("Tổng Quản Trị Hệ Thống")
                             .ngaySinh(java.time.LocalDate.of(2005, 5, 15))
-                            .email("admin@gmail.com")
-                            .matKhau(passwordEncoder.encode("123456"))
+                            .email(adminEmail)
+                            .matKhau(passwordEncoder.encode(raw))
                             .capDo(3)
                             .vaiTro(VaiTro.Admin)
                             .loaiTaiKhoan(LoaiTaiKhoan.VIP_Pro)
                             .trangThai(TrangThaiTaiKhoan.HoatDong)
                             .build();
-
                     accountRepository.save(newAdmin);
-                    System.out.println("====== ĐÃ TỰ ĐỘNG KHỞI TẠO MỚI TÀI KHOẢN ADMIN (MẬT KHẨU: 123456) ======");
-                }
-        );
+
+                    if (generated) {
+                        log.warn("====== ĐÃ TẠO TÀI KHOẢN ADMIN {} VỚI MẬT KHẨU TẠM: {} ======", adminEmail, raw);
+                        log.warn("Hãy đổi mật khẩu này, hoặc đặt app.admin.password trong application.properties.");
+                    } else {
+                        log.info("====== ĐÃ TẠO TÀI KHOẢN ADMIN {} (mật khẩu lấy từ app.admin.password) ======", adminEmail);
+                    }
+                });
+    }
+
+    private static String randomPassword() {
+        byte[] bytes = new byte[12];
+        new SecureRandom().nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 }

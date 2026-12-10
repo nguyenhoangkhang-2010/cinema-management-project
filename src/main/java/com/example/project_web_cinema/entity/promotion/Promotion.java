@@ -52,6 +52,9 @@ public class Promotion {
     private TrangThaiKhuyenMai trangThaiKhuyenMai = TrangThaiKhuyenMai.HoatDong;
     @OneToMany(mappedBy = "promotion", cascade = CascadeType.ALL)
     private List<BookTickets> dsDatVe;
+    // Mã nhập tay (tùy chọn). Khuyến mãi có mã chỉ áp dụng khi khách nhập đúng mã.
+    @Column(name = "MaCode", length = 30, unique = true)
+    private String maCode;
     @Column(name = "Poster")
     private String poster;
 }

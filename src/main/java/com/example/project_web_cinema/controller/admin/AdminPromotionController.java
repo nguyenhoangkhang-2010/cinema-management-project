@@ -58,6 +58,7 @@ public class AdminPromotionController {
         data.put("ngayBatDau", p.getNgayBatDau());
         data.put("ngayKetThuc", p.getNgayKetThuc());
         data.put("poster", p.getPoster());
+        data.put("maCode", p.getMaCode());
         data.put("moTa", p.getMoTa());
         data.put("trangThaiKhuyenMai",
                 p.getTrangThaiKhuyenMai() != null ? p.getTrangThaiKhuyenMai().name() : "HoatDong");
@@ -67,7 +68,7 @@ public class AdminPromotionController {
     }
 
     // 6. Xóa Khuyến mãi
-    @GetMapping("/delete/{id}")
+    @PostMapping("/delete/{id}")
     public String deletePromotion(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
         try {
             promotionService.deleteById(id);

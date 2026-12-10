@@ -164,8 +164,13 @@ public class AdminService {
                 break;
 
             case "phim":
-                data.put("values", movieRepository.getMovieCountByStatus());
-                data.put("labels", Arrays.asList("Sắp chiếu", "Đang chiếu", "Ngừng chiếu"));
+                // Đếm phim theo từng trạng thái (đủ cả trạng thái chưa có phim nào)
+                Map<String, Long> byStatus = movieRepository.findAll().stream()
+                        .filter(m -> m.getTrangThai() != null)
+                        .collect(Collectors.groupingBy(m -> m.getTrangThai().name(), Collectors.counting()));
+                List<String> codes = Arrays.asList("SapChieu", "DangChieu", "NgungChieu", "Online");
+                data.put("values", codes.stream().map(c -> byStatus.getOrDefault(c, 0L)).collect(Collectors.toList()));
+                data.put("labels", Arrays.asList("Sắp chiếu", "Đang chiếu", "Ngừng chiếu", "Online"));
                 break;
 
             default:
@@ -173,6 +178,70 @@ public class AdminService {
                 data.put("labels", Collections.emptyList());
         }
         return data;
+    }
+
+    // ===== Dữ liệu chỉ đọc cho trang Tổng quan (không ghi, không đổi quy tắc nghiệp vụ) =====
+    // Mỗi khối trả về null nếu truy vấn lỗi để giao diện hiện trạng thái lỗi thay vì số giả.
+    public Map<String, Object> getDashboardExtras() {
+        Map<String, Object> extras = new HashMap<>();
+        extras.put("bookingStatus", safeRows(
+                "SELECT TrangThai, COUNT(*) FROM DATVE GROUP BY TrangThai",
+                new String[] { "trangThai", "soLuong" }));
+        extras.put("recentBookings", safeRows(
+                "SELECT dv.MaDatVe, tk.HoTen, dv.NgayDat, dv.TongTien, dv.TrangThai, " +
+                        "(SELECT p.TenPhim FROM VE v JOIN SUATCHIEU s ON v.MaSuatChieu = s.MaSuatChieu " +
+                        " JOIN PHIM p ON s.MaPhim = p.MaPhim WHERE v.MaDatVe = dv.MaDatVe LIMIT 1) " +
+                        "FROM DATVE dv JOIN TAIKHOAN tk ON dv.MaTaiKhoan = tk.MaTaiKhoan " +
+                        "ORDER BY dv.NgayDat DESC LIMIT 6",
+                new String[] { "maDatVe", "hoTen", "ngayDat", "tongTien", "trangThai", "tenPhim" }));
+        extras.put("recentPayments", safeRows(
+                "SELECT tt.MaThanhToan, tt.MaDatVe, tt.SoTien, tt.PhuongThuc, tt.TrangThai, tt.NgayThanhToan " +
+                        "FROM THANHTOAN tt ORDER BY tt.NgayThanhToan DESC LIMIT 6",
+                new String[] { "maThanhToan", "maDatVe", "soTien", "phuongThuc", "trangThai", "ngayThanhToan" }));
+        extras.put("topMovies", safeRows(
+                "SELECT p.MaPhim, p.TenPhim, p.Poster, COUNT(v.MaVe) AS soVe " +
+                        "FROM VE v JOIN DATVE dv ON v.MaDatVe = dv.MaDatVe " +
+                        "JOIN SUATCHIEU s ON v.MaSuatChieu = s.MaSuatChieu JOIN PHIM p ON s.MaPhim = p.MaPhim " +
+                        "WHERE dv.TrangThai <> 'Huy' GROUP BY p.MaPhim, p.TenPhim, p.Poster " +
+                        "ORDER BY soVe DESC LIMIT 5",
+                new String[] { "maPhim", "tenPhim", "poster", "soVe" }));
+        extras.put("todayShowtimes", safeRows(
+                "SELECT s.MaSuatChieu, p.TenPhim, r.TenPhong, s.GioBatDau, s.GioKetThuc, " +
+                        "COALESCE(NULLIF((SELECT COUNT(*) FROM GHE g WHERE g.MaPhong = r.MaPhong), 0), r.SoLuongGhe) AS sucChua, " +
+                        "(SELECT COUNT(*) FROM VE v JOIN DATVE dv ON v.MaDatVe = dv.MaDatVe " +
+                        " WHERE v.MaSuatChieu = s.MaSuatChieu AND dv.TrangThai <> 'Huy') AS daBan " +
+                        "FROM SUATCHIEU s JOIN PHIM p ON s.MaPhim = p.MaPhim JOIN PHONGCHIEU r ON s.MaPhong = r.MaPhong " +
+                        "WHERE s.NgayChieu = CURDATE() ORDER BY s.GioBatDau",
+                new String[] { "maSuatChieu", "tenPhim", "tenPhong", "gioBatDau", "gioKetThuc", "sucChua", "daBan" }));
+        return extras;
+    }
+
+    // Tổng hợp chỉ đọc cho trang Thanh toán: số giao dịch và tổng tiền theo trạng thái
+    public List<Map<String, Object>> getPaymentSummary() {
+        return safeRows("SELECT TrangThai, COUNT(*), COALESCE(SUM(SoTien), 0) FROM THANHTOAN GROUP BY TrangThai",
+                new String[] { "trangThai", "soLuong", "tongTien" });
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> safeRows(String sql, String[] keys) {
+        try {
+            List<Object[]> rows = em.createNativeQuery(sql).getResultList();
+            List<Map<String, Object>> out = new ArrayList<>();
+            for (Object[] r : rows) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                for (int i = 0; i < keys.length && i < r.length; i++) {
+                    Object v = r[i];
+                    if (v instanceof java.sql.Timestamp ts) v = ts.toLocalDateTime();
+                    else if (v instanceof java.sql.Date d) v = d.toLocalDate();
+                    else if (v instanceof java.sql.Time t) v = t.toLocalTime();
+                    m.put(keys[i], v);
+                }
+                out.add(m);
+            }
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private List<String> build7DaysLabels() {

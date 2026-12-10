@@ -63,12 +63,36 @@ public class PromotionService {
         return promo;
     }
 
+    public static boolean hasCode(Promotion p) {
+        return p.getMaCode() != null && !p.getMaCode().isBlank();
+    }
+
+    // Áp khuyến mãi chọn từ danh sách (không cần mã)
     public CheckoutSessionDTO applyDiscount(CheckoutSessionDTO session, Integer promoId, LoaiTaiKhoan userType) {
         Promotion promo = validatePromotion(promoId, userType);
+        if (hasCode(promo)) {
+            throw new RuntimeException("Khuyến mãi này cần nhập mã để sử dụng");
+        }
+        return discount(session, promo);
+    }
+
+    // Áp khuyến mãi bằng mã khách nhập
+    public CheckoutSessionDTO applyDiscountByCode(CheckoutSessionDTO session, String code, LoaiTaiKhoan userType) {
+        if (code == null || code.isBlank()) {
+            throw new RuntimeException("Vui lòng nhập mã khuyến mãi");
+        }
+        Promotion found = mainPromotionRepository.findByMaCodeIgnoreCase(code.trim())
+                .orElseThrow(() -> new RuntimeException("Mã khuyến mãi không đúng"));
+        Promotion promo = validatePromotion(found.getMaKhuyenMai(), userType);
+        return discount(session, promo);
+    }
+
+    private CheckoutSessionDTO discount(CheckoutSessionDTO session, Promotion promo) {
+        Integer promoId = promo.getMaKhuyenMai();
 
         double original = session.getOriginalTotal() != null ? session.getOriginalTotal() : 0;
         double discountPercent = promo.getPhanTramGiam() == null ? 0 : promo.getPhanTramGiam().doubleValue();
-        double discount = original * discountPercent / 100.0;
+        double discount = Math.round(original * discountPercent / 100.0);
 
         session.setAppliedPromoId(promoId);
         session.setDiscountAmount(discount);
@@ -90,7 +114,8 @@ public class PromotionService {
             String q = search.toLowerCase();
             promotions = promotions.stream()
                     .filter(p -> (p.getTenKhuyenMai() != null && p.getTenKhuyenMai().toLowerCase().contains(q)) ||
-                            (p.getMoTa() != null && p.getMoTa().toLowerCase().contains(q)))
+                            (p.getMoTa() != null && p.getMoTa().toLowerCase().contains(q)) ||
+                            (p.getMaCode() != null && p.getMaCode().toLowerCase().contains(q)))
                     .collect(Collectors.toList());
         }
 
@@ -112,6 +137,21 @@ public class PromotionService {
     }
 
     public void save(Promotion promotion) {
+        // Mã nhập tay: bỏ khoảng trắng, viết hoa, để trống thì không dùng mã
+        String code = promotion.getMaCode() == null ? null : promotion.getMaCode().trim().toUpperCase();
+        if (code != null && code.isEmpty()) code = null;
+        if (code != null) {
+            if (!code.matches("^[A-Z0-9_-]{3,30}$")) {
+                throw new RuntimeException("Mã khuyến mãi chỉ gồm chữ, số, gạch ngang, gạch dưới, dài 3 đến 30 ký tự");
+            }
+            final String c = code;
+            mainPromotionRepository.findByMaCodeIgnoreCase(c).ifPresent(other -> {
+                if (!other.getMaKhuyenMai().equals(promotion.getMaKhuyenMai())) {
+                    throw new RuntimeException("Mã " + c + " đã dùng cho khuyến mãi khác");
+                }
+            });
+        }
+        promotion.setMaCode(code);
         mainPromotionRepository.save(promotion);
     }
 
@@ -124,6 +164,8 @@ public class PromotionService {
     }
 
     public List<Promotion> getPromotionsHoatDong() {
-        return mainPromotionRepository.findByTrangThaiKhuyenMai(TrangThaiKhuyenMai.HoatDong);
+        // Khuyến mãi có mã là khuyến mãi riêng: không hiện trong danh sách công khai
+        return mainPromotionRepository.findByTrangThaiKhuyenMai(TrangThaiKhuyenMai.HoatDong).stream()
+                .filter(pr -> !hasCode(pr)).collect(Collectors.toList());
     }
 }

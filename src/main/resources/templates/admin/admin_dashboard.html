@@ -1,192 +1,290 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Admin Dashboard - Hệ Thống Quản Trị</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tổng quan - Cinema All Star</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/admin_home.css}">
+    <link rel="stylesheet" th:href="@{/css/cms.css}">
 </head>
 <body>
     <div class="admin-container">
-        
-        <!-- CỘT BÊN TRÁI: SIDEBAR MENU (Tái sử dụng bằng Fragment) -->
         <div th:replace="~{admin/sidebar :: sidebar('dashboard')}"></div>
 
-        <!-- CỘT BÊN PHẢI: NỘI DUNG CHÍNH -->
-        <div class="w-100 flex-grow-1 d-flex flex-column bg-light">
-            <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 px-4 shadow-sm border-bottom">
-                <div class="d-flex align-items-center">
-                    <h4 class="m-0 fw-bold text-primary"><i class="bi bi-speedometer2 me-2"></i>Thống Kê Doanh Thu & Hệ Thống</h4>
-                </div>
-                <div class="ms-auto d-flex align-items-center">
-                    <span class="me-3 fw-medium text-secondary">Xin chào, <b class="text-dark">Quản Trị Viên</b></span>
-                </div>
-            </nav>
+        <div class="admin-main">
+            <header th:replace="~{admin/topbar :: topbar(null, null, null, 'Tổng quan', 'Doanh thu, vé bán và lịch chiếu hôm nay.')}"></header>
 
-            <div class="container-fluid p-4">
-                <div class="row g-4 mb-4 row-cols-1 row-cols-md-5">
-                    <!-- Thẻ Thống Kê -->
-                    <div class="col">
-                        <div class="card border-0 shadow-sm bg-primary text-white h-100 rounded-4">
-                            <div class="card-body p-4">
-                                <h6 class="text-uppercase mb-3 opacity-75 fw-bold">Tổng Phim</h6>
-                                <h2 class="display-6 fw-bold" th:text="${admin.totalMovies}">0</h2>
+            <div class="container-fluid">
+                <dl class="kpi-strip">
+                    <div class="kpi kpi-revenue">
+                        <dt>Doanh thu đã thu</dt>
+                        <dd><span th:text="${#numbers.formatDecimal(admin.totalRevenue, 0, 'COMMA', 0, 'POINT')}">0</span><small>đ</small></dd>
+                    </div>
+                    <div class="kpi">
+                        <dt>Vé đã bán</dt>
+                        <dd th:text="${admin.totalTickets}">0</dd>
+                    </div>
+                    <div class="kpi">
+                        <dt>Tài khoản</dt>
+                        <dd th:text="${admin.totalUsers}">0</dd>
+                    </div>
+                    <div class="kpi">
+                        <dt>Phim</dt>
+                        <dd th:text="${admin.totalMovies}">0</dd>
+                    </div>
+                    <div class="kpi">
+                        <dt>Khuyến mãi</dt>
+                        <dd th:text="${admin.totalPromotions}">0</dd>
+                    </div>
+                </dl>
+
+                <div class="dash-grid">
+                    <section class="panel" aria-labelledby="revTitle">
+                        <div class="panel-head">
+                            <h2 id="revTitle">Doanh thu</h2>
+                            <div class="seg" role="group" aria-label="Khoảng thời gian">
+                                <button type="button" class="seg-btn" data-period="week" aria-pressed="true">7 ngày</button>
+                                <button type="button" class="seg-btn" data-period="year" aria-pressed="false">Năm nay</button>
                             </div>
                         </div>
-                    </div>
-                    <div class="col">
-                        <div class="card border-0 shadow-sm bg-info text-white h-100 rounded-4">
-                            <div class="card-body p-4">
-                                <h6 class="text-uppercase mb-3 opacity-75 fw-bold">Tổng Khách Hàng</h6>
-                                <h2 class="display-6 fw-bold" th:text="${admin.totalUsers}">0</h2>
+                        <div class="chart-box">
+                            <canvas id="revenueBarChart" aria-label="Biểu đồ doanh thu" role="img"></canvas>
+                            <p class="chart-state" id="revenueState">Đang tải dữ liệu…</p>
+                        </div>
+                    </section>
+
+                    <section class="panel" aria-labelledby="statusTitle">
+                        <div class="panel-head">
+                            <h2 id="statusTitle">Trạng thái đơn</h2>
+                        </div>
+                        <p class="panel-empty" th:if="${bookingStatus == null}">Không tải được số liệu đơn.</p>
+                        <p class="panel-empty" th:if="${bookingStatus != null and #lists.isEmpty(bookingStatus)}">Chưa có đơn đặt vé nào.</p>
+                        <ul class="status-list" th:if="${bookingStatus != null and !#lists.isEmpty(bookingStatus)}"
+                            th:with="total=${#aggregates.sum(bookingStatus.![soLuong])}">
+                            <li th:each="b : ${bookingStatus}"
+                                th:with="code=${'' + b.trangThai}, pct=${total > 0 ? b.soLuong * 1.0 / total : 0}">
+                                <div class="status-row">
+                                    <span class="badge" th:classappend="${code == 'DaThanhToan' ? 'chip-ok' : (code == 'Huy' ? 'chip-bad' : 'chip-warn')}"
+                                          th:text="${code == 'DaThanhToan' ? 'Đã thanh toán' : (code == 'Huy' ? 'Đã hủy' : (code == 'ChoThanhToan' ? 'Chờ thanh toán' : code))}">Trạng thái</span>
+                                    <strong th:text="${b.soLuong}">0</strong>
+                                </div>
+                                <div class="meter" role="presentation"><span th:style="'transform: scaleX(' + ${pct} + ')'"></span></div>
+                            </li>
+                        </ul>
+                        <div class="panel-sub">
+                            <h3>Doanh thu theo phương thức</h3>
+                            <div class="chart-box-xs">
+                                <canvas id="genderRevenuePieChart" aria-label="Biểu đồ doanh thu theo phương thức thanh toán" role="img"></canvas>
+                                <p class="chart-state" id="methodState">Đang tải dữ liệu…</p>
                             </div>
                         </div>
-                    </div>
-                    <div class="col">
-                        <div class="card border-0 shadow-sm bg-warning text-white h-100 rounded-4">
-                            <div class="card-body p-4">
-                                <h6 class="text-uppercase mb-3 opacity-75 fw-bold">Tổng Vé Đã Bán</h6>
-                                <h2 class="display-6 fw-bold" th:text="${admin.totalTickets}">0</h2>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="card border-0 shadow-sm bg-success text-white h-100 rounded-4">
-                            <div class="card-body p-4">
-                                <h6 class="text-uppercase mb-3 opacity-75 fw-bold">Tổng Doanh Thu</h6>
-                                <h2 class="display-6 fw-bold" th:text="${#numbers.formatDecimal(admin.totalRevenue, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</h2>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="card border-0 shadow-sm bg-danger text-white h-100 rounded-4">
-                            <div class="card-body p-4">
-                                <h6 class="text-uppercase mb-3 opacity-75 fw-bold">Chương Trình Khuyến Mãi</h6>
-                                <h2 class="display-6 fw-bold" th:text="${admin.totalPromotions}">0</h2>
-                            </div>
-                        </div>
-                    </div>
+                    </section>
                 </div>
 
-                <!-- BIỂU ĐỒ THỐNG KÊ (CHART.JS) -->
-                <div class="row g-4">
-                    <div class="col-md-8">
-                        <div class="card border-0 shadow-sm rounded-4">
-                            <div class="card-body p-4">
-                                <h5 class="fw-bold mb-4 text-primary">Thống Kê Doanh Thu & Số Vé (7 Ngày Gần Nhất)</h5>
-                                <!-- Thêm box giới hạn chiều cao giúp Chart hiển thị mượt và responsive -->
-                                <div style="height: 320px; position: relative;">
-                                    <canvas id="revenueBarChart"></canvas>
-                                </div>
-                            </div>
+                <div class="dash-grid dash-grid-even">
+                    <section class="panel panel-flush" aria-labelledby="todayTitle">
+                        <div class="panel-head">
+                            <h2 id="todayTitle">Suất chiếu hôm nay</h2>
+                            <a th:href="@{/admin/showtimes(ngayChieu=${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')})}" class="panel-link">Xem lịch</a>
                         </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="card border-0 shadow-sm rounded-4 h-100">
-                            <div class="card-body p-4 d-flex flex-column justify-content-center">
-                                <h5 class="fw-bold mb-4 text-center text-primary">Doanh Thu Theo Phương Thức</h5>
-                                <div style="height: 250px; position: relative; margin: 0 auto;">
-                                    <canvas id="genderRevenuePieChart"></canvas>
-                                </div>
-                            </div>
+                        <p class="panel-empty" th:if="${todayShowtimes == null}">Không tải được lịch chiếu hôm nay.</p>
+                        <p class="panel-empty" th:if="${todayShowtimes != null and #lists.isEmpty(todayShowtimes)}">Hôm nay không có suất chiếu nào.</p>
+                        <div class="ledger-scroll" th:if="${todayShowtimes != null and !#lists.isEmpty(todayShowtimes)}">
+                            <table class="table">
+                                <thead>
+                                    <tr><th>Giờ</th><th>Phim</th><th>Phòng</th><th class="text-end">Đã bán</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="st : ${todayShowtimes}"
+                                        th:with="cap=${st.sucChua != null ? st.sucChua : 0}, sold=${st.daBan != null ? st.daBan : 0}">
+                                        <td class="cell-time"><span th:text="${#temporals.format(st.gioBatDau, 'HH:mm')}">10:00</span>–<span th:text="${#temporals.format(st.gioKetThuc, 'HH:mm')}">12:00</span></td>
+                                        <td class="fw-semibold" th:text="${st.tenPhim}">Phim</td>
+                                        <td th:text="${st.tenPhong}">P01</td>
+                                        <td class="text-end">
+                                            <div class="occ">
+                                                <span th:text="${sold} + '/' + ${cap}">0/0</span>
+                                                <div class="meter" role="presentation"><span th:style="'transform: scaleX(' + ${cap > 0 ? (sold * 1.0 / cap > 1 ? 1 : sold * 1.0 / cap) : 0} + ')'"></span></div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
-                    </div>
+                    </section>
+
+                    <section class="panel" aria-labelledby="topTitle">
+                        <div class="panel-head">
+                            <h2 id="topTitle">Phim bán nhiều vé nhất</h2>
+                        </div>
+                        <p class="panel-empty" th:if="${topMovies == null}">Không tải được số liệu phim.</p>
+                        <p class="panel-empty" th:if="${topMovies != null and #lists.isEmpty(topMovies)}">Chưa có vé nào được bán.</p>
+                        <ol class="rank-list" th:if="${topMovies != null and !#lists.isEmpty(topMovies)}">
+                            <li th:each="m : ${topMovies}">
+                                <img th:if="${m.poster != null and m.poster != ''}" th:src="${m.poster}" class="thumb" alt="" loading="lazy">
+                                <span th:unless="${m.poster != null and m.poster != ''}" class="thumb" aria-hidden="true"></span>
+                                <a th:href="@{/admin/movies/edit/{id}(id=${m.maPhim})}" class="rank-name" th:text="${m.tenPhim}">Phim</a>
+                                <span class="rank-value"><strong th:text="${m.soVe}">0</strong> vé</span>
+                            </li>
+                        </ol>
+                    </section>
+                </div>
+
+                <div class="dash-grid dash-grid-even">
+                    <section class="panel panel-flush" aria-labelledby="recentBookTitle">
+                        <div class="panel-head">
+                            <h2 id="recentBookTitle">Đơn gần đây</h2>
+                            <a th:href="@{/admin/bookings}" class="panel-link">Tất cả đơn</a>
+                        </div>
+                        <p class="panel-empty" th:if="${recentBookings == null}">Không tải được đơn gần đây.</p>
+                        <p class="panel-empty" th:if="${recentBookings != null and #lists.isEmpty(recentBookings)}">Chưa có đơn nào.</p>
+                        <div class="ledger-scroll" th:if="${recentBookings != null and !#lists.isEmpty(recentBookings)}">
+                            <table class="table">
+                                <thead><tr><th>Mã</th><th>Khách và phim</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="b : ${recentBookings}" th:with="code=${'' + b.trangThai}">
+                                        <td class="cell-id" th:text="${'#' + b.maDatVe}">#1</td>
+                                        <td>
+                                            <span class="fw-semibold" th:text="${b.hoTen}">Khách</span>
+                                            <span class="cell-sub" th:text="${b.tenPhim != null ? b.tenPhim : 'Chưa có vé'}">Phim</span>
+                                        </td>
+                                        <td class="text-end cell-money" th:text="${#numbers.formatDecimal(b.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                                        <td><span class="badge" th:classappend="${code == 'DaThanhToan' ? 'chip-ok' : (code == 'Huy' ? 'chip-bad' : 'chip-warn')}"
+                                                  th:text="${code == 'DaThanhToan' ? 'Đã thanh toán' : (code == 'Huy' ? 'Đã hủy' : 'Chờ thanh toán')}">Trạng thái</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="panel panel-flush" aria-labelledby="recentPayTitle">
+                        <div class="panel-head">
+                            <h2 id="recentPayTitle">Giao dịch gần đây</h2>
+                            <a th:href="@{/admin/payments}" class="panel-link">Tất cả giao dịch</a>
+                        </div>
+                        <p class="panel-empty" th:if="${recentPayments == null}">Không tải được giao dịch gần đây.</p>
+                        <p class="panel-empty" th:if="${recentPayments != null and #lists.isEmpty(recentPayments)}">Chưa có giao dịch nào.</p>
+                        <div class="ledger-scroll" th:if="${recentPayments != null and !#lists.isEmpty(recentPayments)}">
+                            <table class="table">
+                                <thead><tr><th>Thời điểm</th><th>Phương thức</th><th class="text-end">Số tiền</th><th>Trạng thái</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="p : ${recentPayments}" th:with="st=${'' + p.trangThai}, pm=${'' + p.phuongThuc}">
+                                        <td class="cell-time" th:text="${p.ngayThanhToan != null ? #temporals.format(p.ngayThanhToan, 'dd/MM HH:mm') : ''}">--</td>
+                                        <td th:title="${'Đơn #' + p.maDatVe}" th:text="${pm == 'TienMat' ? 'Tiền mặt' : (pm == 'ChuyenKhoan' ? 'Chuyển khoản' : (pm == 'Momo' ? 'MoMo' : pm))}">Tiền mặt</td>
+                                        <td class="text-end cell-money" th:text="${#numbers.formatDecimal(p.soTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                                        <td><span class="badge" th:classappend="${st == 'ThanhCong' ? 'chip-ok' : (st == 'ThatBai' ? 'chip-bad' : (st == 'HoanTien' ? 'chip-idle' : 'chip-warn'))}"
+                                                  th:text="${st == 'ThanhCong' ? 'Thành công' : (st == 'ThatBai' ? 'Thất bại' : (st == 'HoanTien' ? 'Đã hoàn tiền' : 'Đang xử lý'))}">Trạng thái</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
                 </div>
             </div>
         </div>
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <!-- Nhúng thư viện Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // 1. Vẽ Combo Chart: Cột (Doanh Thu) & Đường (Số Vé Bán) trong 7 Ngày
-            Promise.all([
-                fetch('/admin/api/chart-data/doanhthu').then(res => res.json()),
-                fetch('/admin/api/chart-data/ve').then(res => res.json())
-            ]).then(([revenueData, ticketData]) => {
-                    const ctxBar = document.getElementById('revenueBarChart').getContext('2d');
-                    new Chart(ctxBar, {
-                        type: 'bar', // Kiểu chart gốc
-                        data: {
-                            labels: revenueData.labels,
-                            datasets: [{
-                                type: 'bar',
-                                label: 'Doanh Thu (VNĐ)',
-                                data: revenueData.values,
-                                backgroundColor: 'rgba(13, 110, 253, 0.85)',
-                                hoverBackgroundColor: '#0a58ca',
-                                borderRadius: 6,
-                                barPercentage: 0.6,
-                                yAxisID: 'y'
-                            },
-                            {
-                                type: 'line',
-                                label: 'Số Vé Bán',
-                                data: ticketData.values,
-                                borderColor: '#ffc107',
-                                backgroundColor: '#ffc107',
-                                borderWidth: 3,
-                                tension: 0.3,
-                                pointBackgroundColor: '#fff',
-                                pointBorderColor: '#ffc107',
-                                pointBorderWidth: 2,
-                                pointRadius: 4,
-                                yAxisID: 'y1'
-                            }]
-                        },
+        document.addEventListener('DOMContentLoaded', function () {
+            // Màu lấy từ token trong cms.css, không viết cứng trong script
+            const css = getComputedStyle(document.documentElement);
+            const tok = name => css.getPropertyValue(name).trim();
+            const C = {
+                accent: tok('--accent'), ink: tok('--ink-800'), ink300: tok('--ink-300'), ink200: tok('--ink-200'),
+                line: tok('--line'), text: tok('--text'), muted: tok('--text-muted'), surface: tok('--surface'),
+                ok: tok('--ok'), warn: tok('--warn')
+            };
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
+            Chart.defaults.font.family = tok('--font');
+            Chart.defaults.font.size = 12;
+            Chart.defaults.color = C.muted;
+
+            const METHOD_LABELS = { TienMat: 'Tiền mặt', ChuyenKhoan: 'Chuyển khoản', Momo: 'MoMo', ZaloPay: 'ZaloPay' };
+            const vnd = v => new Intl.NumberFormat('vi-VN').format(v) + ' đ';
+            const compact = v => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(v);
+            const setState = (id, text) => {
+                const el = document.getElementById(id);
+                if (text) { el.textContent = text; el.hidden = false; } else { el.hidden = true; }
+            };
+            const isEmpty = arr => !arr || arr.length === 0 || arr.every(v => !Number(v));
+            const getJson = url => fetch(url).then(res => { if (!res.ok) throw new Error(res.status); return res.json(); });
+            const tooltip = { backgroundColor: C.ink, titleColor: C.surface, bodyColor: C.surface, padding: 10, cornerRadius: 6 };
+
+            // 1. Doanh thu: 7 ngày (kèm số vé) hoặc từng tháng của năm nay
+            let revenueChart = null;
+            function drawRevenue(period) {
+                setState('revenueState', 'Đang tải dữ liệu…');
+                if (revenueChart) { revenueChart.destroy(); revenueChart = null; }
+                const req = period === 'year'
+                    ? getJson('/admin/api/chart-data/doanhthu-thang').then(r => [r, null])
+                    : Promise.all([getJson('/admin/api/chart-data/doanhthu'), getJson('/admin/api/chart-data/ve')]);
+
+                req.then(([rev, tickets]) => {
+                    if (isEmpty(rev.values) && (!tickets || isEmpty(tickets.values))) {
+                        setState('revenueState', period === 'year' ? 'Năm nay chưa có giao dịch thành công nào.' : 'Chưa có giao dịch nào trong 7 ngày gần nhất.');
+                        return;
+                    }
+                    setState('revenueState', null);
+                    const datasets = [{
+                        type: 'bar', label: 'Doanh thu', data: rev.values,
+                        backgroundColor: C.ink, hoverBackgroundColor: C.accent, borderRadius: 4, barPercentage: 0.55, yAxisID: 'y'
+                    }];
+                    if (tickets) datasets.push({
+                        type: 'line', label: 'Số vé', data: tickets.values, borderColor: C.accent, backgroundColor: C.accent,
+                        borderWidth: 2, tension: 0.25, pointBackgroundColor: C.surface, pointBorderColor: C.accent,
+                        pointBorderWidth: 2, pointRadius: 3, yAxisID: 'y1'
+                    });
+                    const scales = {
+                        y: { position: 'left', beginAtZero: true, grid: { color: C.line }, border: { display: false }, ticks: { callback: compact } },
+                        x: { grid: { display: false }, border: { color: C.line } }
+                    };
+                    if (tickets) scales.y1 = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, border: { display: false }, ticks: { precision: 0 } };
+                    revenueChart = new Chart(document.getElementById('revenueBarChart'), {
+                        type: 'bar',
+                        data: { labels: rev.labels, datasets },
                         options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
+                            responsive: true, maintainAspectRatio: false,
                             interaction: { mode: 'index', intersect: false },
                             plugins: {
-                                legend: { display: true, position: 'top' },
-                                tooltip: {
-                                    backgroundColor: 'rgba(0,0,0,0.8)',
-                                    titleFont: { size: 14 },
-                                    bodyFont: { size: 14, weight: 'bold' }
-                                }
+                                legend: { display: !!tickets, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, color: C.text } },
+                                tooltip: Object.assign({}, tooltip, {
+                                    callbacks: { label: ctx => ctx.dataset.yAxisID === 'y' ? ' Doanh thu: ' + vnd(ctx.parsed.y) : ' Số vé: ' + ctx.parsed.y }
+                                })
                             },
-                            scales: {
-                                y: { type: 'linear', display: true, position: 'left', title: { display: true, text: 'Doanh Thu (VNĐ)' }, grid: { color: 'rgba(0,0,0,0.05)', borderDash: [5, 5] }, beginAtZero: true },
-                                y1: { type: 'linear', display: true, position: 'right', title: { display: true, text: 'Số Vé' }, grid: { drawOnChartArea: false }, beginAtZero: true },
-                                x: { grid: { display: false } }
-                            }
+                            scales
                         }
                     });
-                });
+                }).catch(() => setState('revenueState', 'Không tải được dữ liệu doanh thu. Tải lại trang để thử lại.'));
+            }
 
-            // 2. Vẽ Pie Chart cho Doanh Thu Theo Phương Thức
-            fetch('/admin/api/chart-data/doanhthu-phuongthuc')
-                .then(response => response.json())
-                .then(data => {
-                    const ctxPie = document.getElementById('genderRevenuePieChart').getContext('2d');
-                    new Chart(ctxPie, {
-                        type: 'doughnut', /* Đổi sang dạng khuyên (Doughnut) hiện đại hơn Pie */
-                        data: {
-                            labels: data.labels,
-                            datasets: [{
-                                data: data.values,
-                                backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#d63384', '#6c757d'], // Mở rộng dải màu
-                                hoverOffset: 4,
-                                borderWidth: 0
-                            }]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            cutout: '65%',
-                            plugins: {
-                                legend: {
-                                    position: 'bottom',
-                                    labels: { padding: 20, font: { family: "'Segoe UI', sans-serif", weight: '600' } }
-                                }
-                            }
+            document.querySelectorAll('.seg-btn').forEach(btn => btn.addEventListener('click', () => {
+                if (btn.getAttribute('aria-pressed') === 'true') return;
+                document.querySelectorAll('.seg-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+                drawRevenue(btn.dataset.period);
+            }));
+            drawRevenue('week');
+
+            // 2. Doanh thu theo phương thức thanh toán
+            getJson('/admin/api/chart-data/doanhthu-phuongthuc').then(data => {
+                if (isEmpty(data.values)) { setState('methodState', 'Chưa có thanh toán nào để thống kê.'); return; }
+                setState('methodState', null);
+                new Chart(document.getElementById('genderRevenuePieChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.labels.map(l => METHOD_LABELS[l] || l),
+                        datasets: [{ data: data.values, backgroundColor: [C.ink, C.accent, C.ink300, C.warn, C.ok, C.ink200], borderColor: C.surface, borderWidth: 2, hoverOffset: 4 }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false, cutout: '66%',
+                        plugins: {
+                            legend: { position: 'right', labels: { padding: 10, boxWidth: 10, boxHeight: 10, usePointStyle: true, color: C.text } },
+                            tooltip: Object.assign({}, tooltip, { callbacks: { label: ctx => ' ' + ctx.label + ': ' + vnd(ctx.parsed) } })
                         }
-                    });
+                    }
                 });
+            }).catch(() => setState('methodState', 'Không tải được dữ liệu phương thức thanh toán.'));
         });
     </script>
 </body>

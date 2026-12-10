@@ -14,9 +14,15 @@ import java.util.stream.Collectors;
 public class AdminUserController {
 
     private final AccountRepository accountRepository;
+    private final com.example.project_web_cinema.service.UserService userService;
+    private final org.springframework.security.core.session.SessionRegistry sessionRegistry;
 
-    public AdminUserController(AccountRepository accountRepository) {
+    public AdminUserController(AccountRepository accountRepository,
+            com.example.project_web_cinema.service.UserService userService,
+            org.springframework.security.core.session.SessionRegistry sessionRegistry) {
         this.accountRepository = accountRepository;
+        this.userService = userService;
+        this.sessionRegistry = sessionRegistry;
     }
 
     // 1. Hiển thị danh sách khách hàng
@@ -41,16 +47,26 @@ public class AdminUserController {
         return "admin/users";
     }
 
-    // 2. Nút bấm khóa / mở khóa khách hàng
+    // 2. Khóa / mở khóa tài khoản; khóa thì đăng xuất ngay mọi phiên của tài khoản đó
     @PostMapping("/toggle-lock")
-    public String toggleLockUser(@RequestParam String email) {
-        // Chỉ code phần an toàn, việc gọi account.setTrangThai(Enum) cần bạn bổ sung
-        // thêm
-        // sau khi xác định được tên các Enum tương ứng cho việc khóa.
-        Account account = accountRepository.findByEmail(email).orElse(null);
-        if (account != null) {
-            // Thực hiện setTrangThai tại đây
-            // accountRepository.save(account);
+    public String toggleLockUser(@RequestParam String email, java.security.Principal principal,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
+        try {
+            var next = userService.toggleLock(email, principal != null ? principal.getName() : null);
+            if (next == com.example.project_web_cinema.entity.account.TrangThaiTaiKhoan.Khoa) {
+                for (Object p : sessionRegistry.getAllPrincipals()) {
+                    if (p instanceof org.springframework.security.core.userdetails.UserDetails ud
+                            && ud.getUsername().equalsIgnoreCase(email)) {
+                        sessionRegistry.getAllSessions(p, false).forEach(
+                                org.springframework.security.core.session.SessionInformation::expireNow);
+                    }
+                }
+                ra.addFlashAttribute("success", "Đã khóa tài khoản " + email + ". Tài khoản bị đăng xuất ngay.");
+            } else {
+                ra.addFlashAttribute("success", "Đã mở khóa tài khoản " + email + ".");
+            }
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/admin/users";
     }

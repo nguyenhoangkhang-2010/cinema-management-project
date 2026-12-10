@@ -16,12 +16,13 @@ public class MovieStatusScheduler {
         this.movieRepository = movieRepository;
     }
 
+    /** Chạy lúc 0 giờ mỗi ngày và một lần khi server khởi động (máy có thể tắt lúc nửa đêm). */
     @Scheduled(cron = "0 0 0 * * ?")
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
     public void checkAndUpdateMovieStatus() {
-        logger.info("Đang kiểm tra và cập nhật các phim đã hết hạn chiếu sang trạng thái Online...");
-
-        int updatedCount = movieRepository.updateExpiredMoviesToOnline();
-
-        logger.info("Đã cập nhật thành công {} phim sang trạng thái Online.", updatedCount);
+        int expired = movieRepository.updateExpiredMoviesToOnline();
+        int released = movieRepository.updateReleasedMoviesToNowShowing();
+        logger.info("Cập nhật trạng thái phim: {} phim hết hạn chiếu chuyển sang Online, {} phim tới ngày khởi chiếu chuyển sang Đang chiếu.",
+                expired, released);
     }
 }

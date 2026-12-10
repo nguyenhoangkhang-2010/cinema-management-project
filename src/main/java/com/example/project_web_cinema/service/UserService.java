@@ -86,14 +86,59 @@ public class UserService implements UserDetailsService {
                 .build();
     }
 
+    // Đổi vai trò: chỉ nhận Admin hoặc User, không tự đổi vai trò của chính mình
     @Transactional
-    public void changeUserRole(String email, String role) {
-        int updated = entityManager.createNativeQuery("UPDATE TAIKHOAN SET VaiTro = :role WHERE Email = :email")
-                .setParameter("role", role)
-                .setParameter("email", email)
-                .executeUpdate();
-        if (updated == 0) {
-            throw new RuntimeException("Không tìm thấy tài khoản hoặc cập nhật thất bại!");
+    public void changeUserRole(String email, String role, String currentEmail) {
+        com.example.project_web_cinema.entity.account.VaiTro vaiTro;
+        try {
+            vaiTro = com.example.project_web_cinema.entity.account.VaiTro.valueOf(role);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new RuntimeException("Vai trò không hợp lệ: " + role);
         }
+        if (email != null && email.equalsIgnoreCase(currentEmail)) {
+            throw new RuntimeException("Không thể tự đổi vai trò của chính mình.");
+        }
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản " + email));
+        account.setVaiTro(vaiTro);
+        accountRepository.save(account);
+    }
+
+    // Khóa hoặc mở khóa; trả về trạng thái mới. Không tự khóa chính mình.
+    @Transactional
+    public com.example.project_web_cinema.entity.account.TrangThaiTaiKhoan toggleLock(String email, String currentEmail) {
+        if (email != null && email.equalsIgnoreCase(currentEmail)) {
+            throw new RuntimeException("Không thể tự khóa tài khoản đang đăng nhập.");
+        }
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản " + email));
+        var next = account.getTrangThai() == com.example.project_web_cinema.entity.account.TrangThaiTaiKhoan.Khoa
+                ? com.example.project_web_cinema.entity.account.TrangThaiTaiKhoan.HoatDong
+                : com.example.project_web_cinema.entity.account.TrangThaiTaiKhoan.Khoa;
+        account.setTrangThai(next);
+        accountRepository.save(account);
+        return next;
+    }
+
+    // Đổi mật khẩu: phải đúng mật khẩu hiện tại, hai ô mới phải khớp
+    @Transactional
+    public void changePassword(String email, String current, String next, String confirm,
+            org.springframework.security.crypto.password.PasswordEncoder encoder) {
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản"));
+        if (current == null || !encoder.matches(current, account.getMatKhau())) {
+            throw new RuntimeException("Mật khẩu hiện tại không đúng.");
+        }
+        if (next == null || next.isBlank()) {
+            throw new RuntimeException("Mật khẩu mới không được để trống.");
+        }
+        if (!next.equals(confirm)) {
+            throw new RuntimeException("Hai ô mật khẩu mới chưa khớp.");
+        }
+        if (encoder.matches(next, account.getMatKhau())) {
+            throw new RuntimeException("Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+        account.setMatKhau(encoder.encode(next));
+        accountRepository.save(account);
     }
 }

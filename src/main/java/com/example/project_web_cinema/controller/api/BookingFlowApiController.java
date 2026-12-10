@@ -23,7 +23,7 @@ public class BookingFlowApiController {
         // 1. Lấy danh sách Rạp theo Phim
         @GetMapping("/cinemas/{movieId}")
         public ResponseEntity<?> getCinemasByMovie(@PathVariable Integer movieId) {
-                String sql = "SELECT DISTINCT c.MaRap, c.TenRap FROM SUATCHIEU s JOIN PHONGCHIEU r ON s.MaPhong = r.MaPhong JOIN RAPPHIM c ON r.MaRap = c.MaRap WHERE s.MaPhim = ?";
+                String sql = "SELECT DISTINCT c.MaRap, c.TenRap FROM SUATCHIEU s JOIN PHONGCHIEU r ON s.MaPhong = r.MaPhong JOIN RAPPHIM c ON r.MaRap = c.MaRap WHERE s.MaPhim = ? AND COALESCE(c.TrangThai,'HoatDong') = 'HoatDong' AND COALESCE(r.TrangThai,'HoatDong') = 'HoatDong'";
                 List<Object[]> rows = entityManager.createNativeQuery(sql).setParameter(1, movieId).getResultList();
                 return ResponseEntity.ok(
                                 rows.stream().map(r -> Map.of("id", r[0], "name", r[1])).collect(Collectors.toList()));
@@ -32,7 +32,7 @@ public class BookingFlowApiController {
         // 2. Lấy danh sách Phòng theo Rạp
         @GetMapping("/rooms/{cinemaId}")
         public ResponseEntity<?> getRoomsByCinema(@PathVariable Integer cinemaId) {
-                String sql = "SELECT MaPhong, TenPhong FROM PHONGCHIEU WHERE MaRap = ?";
+                String sql = "SELECT MaPhong, TenPhong FROM PHONGCHIEU WHERE MaRap = ? AND COALESCE(TrangThai,'HoatDong') = 'HoatDong'";
                 List<Object[]> rows = entityManager.createNativeQuery(sql).setParameter(1, cinemaId).getResultList();
                 return ResponseEntity.ok(
                                 rows.stream().map(r -> Map.of("id", r[0], "name", r[1])).collect(Collectors.toList()));
@@ -51,7 +51,7 @@ public class BookingFlowApiController {
                                     JOIN DATVE dv ON v.MaDatVe = dv.MaDatVe
                                     WHERE v.MaGhe = g.MaGhe
                                     AND v.MaSuatChieu = ?
-                                    AND dv.TrangThai != 'DaHuy') as DaDat
+                                    AND dv.TrangThai != 'Huy') + (CASE WHEN COALESCE(g.TrangThai,'HoatDong') = 'Hong' THEN 1 ELSE 0 END) as DaDat
                                     FROM GHE g
                                     JOIN LOAIGHE lg ON g.MaLoaiGhe = lg.MaLoaiGhe
                                     WHERE g.MaPhong = ?

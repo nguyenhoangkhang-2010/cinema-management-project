@@ -23,6 +23,14 @@ public class Room {
     private String tenPhong;
     @Column(name = "SoLuongGhe", nullable = false)
     private Integer soLuongGhe;
+    // 2D | 3D | IMAX | 4DX
+    @Column(name = "LoaiPhong", length = 20)
+    @Builder.Default
+    private String loaiPhong = "2D";
+    // HoatDong | TamNgung. Phòng tạm ngưng không nhận suất chiếu mới và không nhận đặt vé.
+    @Column(name = "TrangThai", length = 20)
+    @Builder.Default
+    private String trangThai = "HoatDong";
     @ManyToOne
     @JoinColumn(name = "MaRap", nullable = false)
     private Cinema cinema;

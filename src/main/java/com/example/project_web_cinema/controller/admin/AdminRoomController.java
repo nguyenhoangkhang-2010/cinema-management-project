@@ -45,7 +45,23 @@ public class AdminRoomController {
         return "redirect:/admin/rooms";
     }
 
-    @GetMapping("/delete/{id}")
+    @GetMapping("/{id}/seats")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public java.util.List<java.util.Map<String, Object>> roomSeats(@PathVariable Integer id) {
+        return adminRoomService.getRoomSeats(id);
+    }
+
+    @PostMapping("/{id}/seats/{seatId}/toggle")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public org.springframework.http.ResponseEntity<?> toggleSeat(@PathVariable Integer id, @PathVariable Integer seatId) {
+        try {
+            return org.springframework.http.ResponseEntity.ok(java.util.Map.of("trangThai", adminRoomService.toggleSeat(id, seatId)));
+        } catch (Exception e) {
+            return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/delete/{id}")
     public String deleteRoom(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
         try {
             adminRoomService.deleteRoom(id);

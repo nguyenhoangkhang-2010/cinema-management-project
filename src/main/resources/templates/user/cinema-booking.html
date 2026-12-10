@@ -20,9 +20,10 @@
         .seat.vip.selected { background-color: #f59e0b; color: white; border-color: #d97706; }
         .legend-box { width: 20px; height: 20px; border-radius: 4px; }
     </style>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
 <body>
-    <div th:replace="~{user/home :: nav}"></div>
+    <div th:replace="~{user/fragments/site :: nav('')}"></div>
 
     <div class="container py-5">
         <div class="row g-4">

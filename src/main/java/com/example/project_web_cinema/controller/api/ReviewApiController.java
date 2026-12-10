@@ -32,6 +32,15 @@ public class ReviewApiController {
         }
     }
 
+    // Tài khoản hiện tại có được đánh giá phim này không (đã xem phim)
+    @GetMapping("/eligibility/{movieId}")
+    public ResponseEntity<?> eligibility(@PathVariable Integer movieId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean ok = auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())
+                && reviewService.canReview(auth.getName(), movieId);
+        return ResponseEntity.ok(Map.of("canReview", ok, "message", ok ? "" : ReviewService.NOT_WATCHED));
+    }
+
     @GetMapping("/movie/{movieId}")
     public ResponseEntity<?> getReviews(@PathVariable Integer movieId) {
         return ResponseEntity.ok(reviewService.getReviewsByMovie(movieId));

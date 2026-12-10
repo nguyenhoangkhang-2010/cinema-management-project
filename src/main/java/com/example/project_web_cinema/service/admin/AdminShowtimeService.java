@@ -91,12 +91,57 @@ public class AdminShowtimeService {
     }
 
     private void validateShowtime(ShowtimeRequestDTO dto, Integer excludeId) {
-        if (!dto.getGioKetThuc().isAfter(dto.getGioBatDau()))
-            throw new RuntimeException("Giờ kết thúc phải lớn hơn giờ bắt đầu");
-        long overlap = movieScreeningRepository.countOverlappingShowtimes(dto.getMaPhong(), dto.getNgayChieu(),
-                dto.getGioBatDau(), dto.getGioKetThuc(), excludeId);
-        if (overlap > 0)
-            throw new RuntimeException("Phòng chiếu đã có lịch trong khung giờ này");
+        if (dto.getGioKetThuc().equals(dto.getGioBatDau()))
+            throw new RuntimeException("Giờ kết thúc phải khác giờ bắt đầu");
+        Movie film = movieRepository.findById(dto.getMaPhim())
+                .orElseThrow(() -> new RuntimeException("Phim không tồn tại"));
+        // Phim Online chỉ xem trên web, trang phim không có khung đặt vé: suất chiếu sẽ không ai đặt được
+        if (film.getTrangThai() == com.example.project_web_cinema.entity.movie.TrangThaiPhim.Online)
+            throw new RuntimeException("Phim \"" + film.getTenPhim() + "\" đang ở trạng thái Online nên khách không đặt vé được. "
+                    + "Đổi trạng thái phim sang Đang chiếu hoặc Sắp chiếu (và lùi ngày kết thúc chiếu) trước khi xếp suất.");
+        if (film.getTrangThai() == com.example.project_web_cinema.entity.movie.TrangThaiPhim.NgungChieu)
+            throw new RuntimeException("Phim \"" + film.getTenPhim() + "\" đã ngừng chiếu, không xếp suất chiếu được.");
+        // Suất phải nằm trong thời gian chiếu của phim; ngoài khoảng này phim sẽ bị tự chuyển trạng thái và khách không đặt được
+        java.time.format.DateTimeFormatter vn = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        if (film.getNgayKhoiChieu() != null && dto.getNgayChieu().isBefore(film.getNgayKhoiChieu()))
+            throw new RuntimeException("Ngày chiếu phải từ ngày khởi chiếu của phim (" + film.getNgayKhoiChieu().format(vn) + ") trở đi.");
+        if (film.getNgayKetThucChieu() != null && dto.getNgayChieu().isAfter(film.getNgayKetThucChieu()))
+            throw new RuntimeException("Ngày chiếu vượt quá ngày kết thúc chiếu của phim (" + film.getNgayKetThucChieu().format(vn)
+                    + "). Lùi ngày kết thúc chiếu trong trang Phim nếu muốn chiếu thêm.");
+        if (excludeId == null && java.time.LocalDateTime.of(dto.getNgayChieu(), dto.getGioBatDau()).isBefore(java.time.LocalDateTime.now()))
+            throw new RuntimeException("Không xếp suất chiếu vào thời điểm đã qua");
+        Room venue = roomRepository.findById(dto.getMaPhong())
+                .orElseThrow(() -> new RuntimeException("Phòng không tồn tại"));
+        if ("TamNgung".equals(venue.getTrangThai()))
+            throw new RuntimeException("Phòng " + venue.getTenPhong() + " đang tạm ngưng, không xếp suất chiếu được");
+        if (venue.getCinema() != null && "TamNgung".equals(venue.getCinema().getTrangThai()))
+            throw new RuntimeException("Rạp " + venue.getCinema().getTenRap() + " đang tạm ngưng, không xếp suất chiếu được");
+        // Giờ kết thúc nhỏ hơn giờ bắt đầu: suất kết thúc sau nửa đêm (ngày hôm sau)
+        java.time.LocalDateTime start = startOf(dto.getNgayChieu(), dto.getGioBatDau());
+        java.time.LocalDateTime end = endOf(dto.getNgayChieu(), dto.getGioBatDau(), dto.getGioKetThuc());
+        long minutes = java.time.Duration.between(start, end).toMinutes();
+        if (film.getThoiLuong() != null && minutes < film.getThoiLuong())
+            throw new RuntimeException("Suất chiếu dài " + minutes + " phút, ngắn hơn thời lượng phim (" + film.getThoiLuong() + " phút).");
+        if (minutes > 6 * 60)
+            throw new RuntimeException("Suất chiếu dài hơn 6 tiếng. Kiểm tra lại giờ bắt đầu và kết thúc.");
+        for (MovieScreening other : movieScreeningRepository.findInRoomBetween(dto.getMaPhong(),
+                dto.getNgayChieu().minusDays(1), dto.getNgayChieu().plusDays(1), excludeId)) {
+            java.time.LocalDateTime os = startOf(other.getNgayChieu(), other.getGioBatDau());
+            java.time.LocalDateTime oe = endOf(other.getNgayChieu(), other.getGioBatDau(), other.getGioKetThuc());
+            if (os.isBefore(end) && oe.isAfter(start))
+                throw new RuntimeException("Phòng chiếu đã có suất #" + other.getMaSuatChieu() + " ("
+                        + os.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM")) + " đến "
+                        + oe.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM")) + ") trùng khung giờ này");
+        }
+    }
+
+    private static java.time.LocalDateTime startOf(java.time.LocalDate d, java.time.LocalTime s) {
+        return d.atTime(s);
+    }
+
+    /** Giờ kết thúc không sau giờ bắt đầu nghĩa là suất kết thúc vào ngày hôm sau. */
+    private static java.time.LocalDateTime endOf(java.time.LocalDate d, java.time.LocalTime s, java.time.LocalTime e) {
+        return e.isAfter(s) ? d.atTime(e) : d.plusDays(1).atTime(e);
     }
 
     private ShowtimeResponseDTO convertToDTO(MovieScreening entity) {

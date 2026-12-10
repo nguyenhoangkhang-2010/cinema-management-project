@@ -1,61 +1,89 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Quản Lý Thanh Toán - Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thanh toán - Cinema All Star</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/admin_home.css}">
-    <link rel="stylesheet" th:href="@{/css/admin-common.css}">
-</head>
+    <link rel="stylesheet" th:href="@{/css/cms.css}">
+    </head>
 <body>
     <div class="admin-container">
         <div th:replace="~{admin/sidebar :: sidebar('payments')}"></div>
-        <div class="w-100 flex-grow-1 d-flex flex-column bg-light">
-            <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 px-4 shadow-sm border-bottom">
-                <h4 class="m-0 fw-bold text-primary"><i class="bi bi-credit-card me-2"></i>Quản Lý Thanh Toán</h4>
-            </nav>
-            <div class="container-fluid p-4">
-                <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="admin-main">
+            <header th:replace="~{admin/topbar :: topbar('Bán vé', null, null, 'Thanh toán', null)}"></header>
+            <div class="container-fluid">
+                <div th:if="${success}" class="alert alert-success" role="status" th:text="${success}">OK</div>
+                <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}">Lỗi</div>
+                <dl class="sum-strip" th:if="${paymentSummary != null and !#lists.isEmpty(paymentSummary)}">
+                    <div class="sum" th:each="ps : ${paymentSummary}" th:with="code=${'' + ps.trangThai}">
+                        <dt><span class="badge" th:classappend="${code == 'ThanhCong' ? 'chip-ok' : (code == 'ThatBai' ? 'chip-bad' : (code == 'HoanTien' ? 'chip-idle' : 'chip-warn'))}"
+                                  th:text="${code == 'ThanhCong' ? 'Thành công' : (code == 'ThatBai' ? 'Thất bại' : (code == 'HoanTien' ? 'Đã hoàn tiền' : 'Đang xử lý'))}">Trạng thái</span></dt>
+                        <dd><strong th:text="${#numbers.formatDecimal(ps.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</strong>
+                            <span th:text="${ps.soLuong} + ' giao dịch'">0 giao dịch</span></dd>
+                    </div>
+                </dl>
+                <p class="field-hint mb-3" th:if="${paymentSummary == null}">Không tải được tổng hợp giao dịch.</p>
+                <div class="toolbar">
                     <form th:action="@{/admin/payments}" method="get" class="d-flex gap-2">
-                        <select name="status" class="form-select">
+                        <select name="status" class="form-select" aria-label="Lọc theo trạng thái">
                             <option value="">Tất cả trạng thái</option>
                             <option value="ThanhCong" th:selected="${status == 'ThanhCong'}">Thành công</option>
                             <option value="ThatBai" th:selected="${status == 'ThatBai'}">Thất bại</option>
                             <option value="DangXuLy" th:selected="${status == 'DangXuLy'}">Đang xử lý</option>
+                            <option value="HoanTien" th:selected="${status == 'HoanTien'}">Đã hoàn tiền</option>
                         </select>
-                        <button type="submit" class="btn btn-dark"><i class="bi bi-funnel"></i> Lọc</button>
-                        <a th:href="@{/admin/payments}" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i></a>
+                        <button type="submit" class="btn btn-dark">Lọc</button>
+                        <a th:href="@{/admin/payments}" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Bỏ lọc</span></a>
                     </form>
                 </div>
-                <div class="card border-0 shadow-sm table-container">
+                <div class="table-container">
                     <div class="card-body p-0">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-dark">
                                 <tr>
-                                    <th class="ps-4 py-3">Mã TT</th>
-                                    <th>Mã Đặt Vé</th>
-                                    <th>Khách Hàng</th>
-                                    <th>Số Tiền</th>
-                                    <th>Phương Thức</th>
-                                    <th>Trạng Thái</th>
-                                    <th class="pe-4 text-end">Ngày Thanh Toán</th>
+                                    <th class="ps-4 py-3">Mã</th>
+                                    <th>Mã đơn</th>
+                                    <th>Khách hàng</th>
+                                    <th>Số tiền</th>
+                                    <th>Phương thức</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thời điểm</th>
+                                    <th class="pe-4 text-end"><span class="visually-hidden">Thao tác</span></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:if="${payments.empty}">
-                                    <td colspan="7" class="text-center py-4">Không có dữ liệu thanh toán</td>
+                                <tr th:if="${payments.empty}" class="empty-row">
+                                    <td colspan="8">Chưa có giao dịch nào ở trạng thái này.</td>
                                 </tr>
                                 <tr th:each="p : ${payments.content}">
-                                    <td class="ps-4 fw-bold text-secondary">#[[${p.maThanhToan}]]</td>
+                                    <td class="cell-id">#[[${p.maThanhToan}]]</td>
                                     <td class="fw-bold text-primary">#[[${p.maDatVe}]]</td>
                                     <td th:text="${p.hoTenKhachHang}">Khách Hàng</td>
                                     <td class="text-success fw-bold" th:text="${#numbers.formatDecimal(p.soTien, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
-                                    <td><span class="badge bg-info text-dark" th:text="${p.phuongThuc}"></span></td>
+                                    <td th:text="${p.phuongThuc == 'TienMat' ? 'Tiền mặt' : (p.phuongThuc == 'ChuyenKhoan' ? 'Chuyển khoản' : (p.phuongThuc == 'Momo' ? 'MoMo' : p.phuongThuc))}"></td>
                                     <td>
-                                        <span class="badge" th:classappend="${p.trangThai == 'ThanhCong' ? 'bg-success' : (p.trangThai == 'ThatBai' ? 'bg-danger' : 'bg-warning text-dark')}" th:text="${p.trangThai}"></span>
+                                        <span class="badge" th:classappend="${p.trangThai == 'ThanhCong' ? 'chip-ok' : (p.trangThai == 'ThatBai' ? 'chip-bad' : (p.trangThai == 'HoanTien' ? 'chip-idle' : 'chip-warn'))}" th:text="${p.trangThai == 'ThanhCong' ? 'Thành công' : (p.trangThai == 'ThatBai' ? 'Thất bại' : (p.trangThai == 'DangXuLy' ? 'Đang xử lý' : (p.trangThai == 'HoanTien' ? 'Đã hoàn tiền' : p.trangThai)))}"></span>
                                     </td>
-                                    <td class="pe-4 text-end" th:text="${#temporals.format(p.ngayThanhToan, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                                    <td class="text-nowrap" th:text="${#temporals.format(p.ngayThanhToan, 'dd/MM/yyyy HH:mm')}"></td>
+                                    <td class="pe-4 text-end text-nowrap">
+                                        <form th:if="${p.trangThai == 'DangXuLy'}" th:action="@{/admin/payments/confirm/{id}(id=${p.maThanhToan})}" method="post" class="d-inline"
+                                              th:attr="data-confirm=${'Xác nhận đã nhận ' + #numbers.formatDecimal(p.soTien, 0, 'COMMA', 0, 'POINT') + ' đ cho đơn #' + p.maDatVe + '? Chỉ bấm khi tiền đã về tài khoản (nội dung AS' + p.maDatVe + ') hoặc đã thu tiền mặt.'}"
+                                              onsubmit="return confirm(this.dataset.confirm)">
+                                            <button type="submit" class="btn btn-sm btn-success btn-action"><i class="bi bi-check2-circle" aria-hidden="true"></i> Đã nhận tiền</button>
+                                        </form>
+                                        <form th:if="${p.trangThai == 'DangXuLy'}" th:action="@{/admin/payments/cancel/{id}(id=${p.maThanhToan})}" method="post" class="d-inline"
+                                              th:attr="data-confirm=${'Hủy đơn #' + p.maDatVe + ' chưa thanh toán? Ghế sẽ được mở bán lại.'}"
+                                              onsubmit="return confirm(this.dataset.confirm)">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary btn-action">Hủy đơn</button>
+                                        </form>
+                                        <form th:if="${p.trangThai == 'ThanhCong'}" th:action="@{/admin/payments/refund/{id}(id=${p.maThanhToan})}" method="post" class="d-inline"
+                                              th:attr="data-confirm=${'Hoàn tiền giao dịch #' + p.maThanhToan + ' (' + #numbers.formatDecimal(p.soTien, 0, 'COMMA', 0, 'POINT') + ' đ)? Đơn #' + p.maDatVe + ' sẽ bị hủy, ghế được mở bán lại. Tiền trả cho khách cần làm ngoài hệ thống. Không hoàn tác được.'}"
+                                              onsubmit="return confirm(this.dataset.confirm)">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger btn-action"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Hoàn tiền</button>
+                                        </form>
+                                    </td>
                                 </tr>
                             </tbody>
                         </table>
@@ -65,9 +93,9 @@
                 <div class="d-flex justify-content-center mt-4" th:if="${payments.totalPages > 1}">
                     <nav>
                         <ul class="pagination pagination-sm">
-                            <li class="page-item" th:classappend="${payments.number == 0 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/payments(page=${payments.number}, status=${status})}">&laquo;</a></li>
+                            <li class="page-item" th:classappend="${payments.number == 0 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/payments(page=${payments.number}, status=${status})}"><i class="bi bi-chevron-left" aria-hidden="true"></i><span class="visually-hidden">Trang trước</span></a></li>
                             <li class="page-item" th:each="i : ${#numbers.sequence(1, payments.totalPages)}" th:classappend="${payments.number == i - 1 ? 'active' : ''}"><a class="page-link" th:href="@{/admin/payments(page=${i}, status=${status})}" th:text="${i}"></a></li>
-                            <li class="page-item" th:classappend="${payments.number == payments.totalPages - 1 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/payments(page=${payments.number + 2}, status=${status})}">&raquo;</a></li>
+                            <li class="page-item" th:classappend="${payments.number == payments.totalPages - 1 ? 'disabled' : ''}"><a class="page-link" th:href="@{/admin/payments(page=${payments.number + 2}, status=${status})}"><i class="bi bi-chevron-right" aria-hidden="true"></i><span class="visually-hidden">Trang sau</span></a></li>
                         </ul>
                     </nav>
                 </div>

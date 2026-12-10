@@ -1,49 +1,309 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Lịch Sử Đặt Vé</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lịch Sử Đặt Vé - Cinema All Star</title>
+    <meta name="description" content="Vé và đơn đặt vé của bạn tại Cinema All Star.">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
-<body class="bg-light">
-    <div th:replace="~{user/home :: nav}"></div>
+<body class="site">
 
-    <div class="container py-5">
-        <h3 class="fw-bold mb-4 border-start border-danger border-4 ps-3 text-uppercase">Lịch Sử Đặt Vé Của Bạn</h3>
-        
-        <div th:if="${history == null or #lists.isEmpty(history)}" class="text-center py-5 bg-white rounded-4 shadow-sm border">
-            <i class="bi bi-ticket-perforated text-muted" style="font-size: 4rem;"></i>
-            <h5 class="mt-3 text-secondary">Bạn chưa có giao dịch đặt vé nào!</h5>
-            <a th:href="@{/}" class="btn btn-danger mt-3 fw-bold rounded-pill px-4">Đặt Vé Ngay</a>
-        </div>
+<header th:replace="~{user/fragments/site :: nav('')}"></header>
 
-        <div class="row g-4">
-            <div class="col-md-6" th:each="ticket : ${history}">
-                <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
-                    <div class="row g-0 h-100">
-                        <div class="col-4"><img th:src="${ticket.poster != null ? ticket.poster : 'https://placehold.co/300x450'}" class="img-fluid h-100 object-fit-cover"></div>
-                        <div class="col-8">
-                            <div class="card-body d-flex flex-column h-100 p-4">
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <span class="badge bg-success" th:if="${ticket.trangThai == 'DaThanhToan'}">Thành công</span>
-                                    <span class="text-muted small fw-bold">Mã vé: #<span th:text="${ticket.maDatVe}"></span></span>
-                                </div>
-                                <h5 class="card-title fw-bold text-dark text-truncate" th:text="${ticket.tenPhim}">Tên phim</h5>
-                                <p class="small text-muted mb-1"><i class="bi bi-geo-alt-fill me-1 text-danger"></i><span th:text="${ticket.tenRap} + ' | ' + ${ticket.tenPhong}"></span></p>
-                                <p class="small text-muted mb-1"><i class="bi bi-clock-fill me-1 text-warning"></i><span th:text="${ticket.gioBatDau} + ' - ' + ${ticket.ngayChieu}"></span></p>
-                                <p class="small fw-bold text-dark mb-3"><i class="bi bi-ui-checks-grid me-1 text-primary"></i>Ghế: <span th:text="${ticket.danhSachGhe}"></span></p>
-                                <div class="mt-auto d-flex justify-content-between align-items-end pt-3 border-top">
-                                    <div class="small text-muted">Đặt lúc: <br><span th:text="${ticket.ngayDat}"></span></div>
-                                    <div class="fs-5 fw-black text-danger" th:text="${#numbers.formatDecimal(ticket.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+<main id="main">
+    <section class="s-pagehead">
+        <div class="s-wrap">
+            <nav class="s-crumbs" aria-label="Vị trí"><a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span><a th:href="@{/profile}">Tài khoản</a><span aria-hidden="true">/</span><span>Lịch sử đặt vé</span></nav>
+            <div th:if="${success}" class="s-alert s-alert--ok" role="status" th:text="${success}">OK</div>
+            <div th:if="${error}" class="s-alert" role="alert" th:text="${error}">Lỗi</div>
+            <div class="s-pagehead__row">
+                <div>
+                    <h1 class="s-display s-h2">Vé của tôi</h1>
+                    <p class="s-lede" th:unless="${#lists.isEmpty(history)}"
+                       th:text="${#lists.size(history)} + ' đơn đặt vé, mới nhất ở trên. Chọn một vé để xem chi tiết vé và thông tin thanh toán.'">Đơn đặt vé của bạn.</p>
+                    <p class="s-lede" th:if="${#lists.isEmpty(history)}">Mọi đơn đặt vé của tài khoản này sẽ nằm ở đây.</p>
                 </div>
+                <a class="s-btn s-btn--ghost" th:href="@{/profile}"><i class="bi bi-person" aria-hidden="true"></i>Hồ sơ của tôi</a>
             </div>
         </div>
-    </div>
+    </section>
+
+    <!-- Lỗi tải dữ liệu -->
+    <section class="s-section s-section--tight" th:if="${historyError}">
+        <div class="s-wrap">
+            <div class="s-empty" role="alert">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                <strong>Chưa tải được lịch sử đặt vé</strong>
+                <p>Máy chủ không trả về dữ liệu đơn của bạn. Tải lại trang sau ít phút; đơn đã đặt vẫn được giữ nguyên.</p>
+                <a class="s-btn s-btn--primary" th:href="@{/user/history}"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Tải lại</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Chưa có đơn nào -->
+    <section class="s-section s-section--tight" th:if="${historyError == null and #lists.isEmpty(history)}">
+        <div class="s-wrap">
+            <div class="s-empty">
+                <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+                <strong>Bạn chưa đặt vé nào</strong>
+                <p>Chọn một phim đang chiếu, chọn suất và ghế; vé sẽ xuất hiện ở đây ngay sau khi đặt.</p>
+                <a class="s-btn s-btn--primary" th:href="@{/movies/showing}">Xem phim đang chiếu</a>
+            </div>
+        </div>
+    </section>
+
+    <th:block th:unless="${#lists.isEmpty(history)}">
+        <!-- Bộ lọc: chạy trên dữ liệu đã tải, không gọi thêm API -->
+        <section class="s-section s-section--tight" aria-label="Tìm và lọc đơn">
+            <div class="s-wrap">
+                <form class="s-wallet-filter" id="walletFilter" onsubmit="return false">
+                    <label class="s-field s-wallet-filter__search">
+                        <span>Tìm theo mã đơn hoặc tên phim</span>
+                        <input class="s-input" type="search" id="fSearch" placeholder="Ví dụ: 36 hoặc Mai" autocomplete="off">
+                    </label>
+                    <label class="s-field">
+                        <span>Đặt từ ngày</span>
+                        <input class="s-input" type="date" id="fFrom">
+                    </label>
+                    <label class="s-field">
+                        <span>Đến ngày</span>
+                        <input class="s-input" type="date" id="fTo">
+                    </label>
+                    <label class="s-field">
+                        <span>Sắp xếp</span>
+                        <select class="s-select" id="fSort">
+                            <option value="new">Mới đặt nhất</option>
+                            <option value="old">Cũ nhất</option>
+                        </select>
+                    </label>
+                </form>
+                <div class="s-wallet-bar">
+                    <div class="s-chips" id="statusChips" role="group" aria-label="Lọc theo trạng thái">
+                        <button class="s-chip" type="button" data-status="" aria-pressed="true">Tất cả</button>
+                        <button class="s-chip" type="button" data-status="DaThanhToan" aria-pressed="false">Đã thanh toán</button>
+                        <button class="s-chip" type="button" data-status="ChoThanhToan" aria-pressed="false">Chờ thanh toán</button>
+                        <button class="s-chip" type="button" data-status="Huy" aria-pressed="false">Đã hủy</button>
+                    </div>
+                    <p class="s-count" id="walletCount" aria-live="polite"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="s-section s-section--tight" aria-label="Danh sách vé">
+            <div class="s-wrap">
+                <div class="s-wallet" id="wallet">
+                    <article class="s-pass" th:each="t : ${history}"
+                             th:with="st=${t.trangThai == 'DaThanhToan' ? 'ok' : (t.trangThai == 'ChoThanhToan' ? 'wait' : 'off')}"
+                             th:classappend="${st == 'off'} ? 'is-void'"
+                             th:attr="data-id=${t.maDatVe},data-title=${t.tenPhim},data-status=${st == 'ok' ? 'DaThanhToan' : (st == 'wait' ? 'ChoThanhToan' : 'Huy')},data-booked=${t.ngayDatIso},data-show=${t.suatChieuIso}">
+                        <div class="s-pass__poster">
+                            <img th:if="${t.poster != null and !#strings.isEmpty(t.poster)}" th:src="${t.poster}" th:alt="'Poster ' + ${t.tenPhim}" loading="lazy">
+                            <div class="s-noimg" th:unless="${t.poster != null and !#strings.isEmpty(t.poster)}"><i class="bi bi-film" aria-hidden="true"></i></div>
+                        </div>
+                        <div class="s-pass__body">
+                            <p class="s-pass__states">
+                                <span class="s-state" th:classappend="'s-state--' + ${st}">
+                                    <i class="bi" th:classappend="${st == 'ok'} ? 'bi-check-circle' : (${st == 'wait'} ? 'bi-hourglass-split' : 'bi-x-circle')" aria-hidden="true"></i>
+                                    <span th:text="${st == 'ok'} ? 'Đã thanh toán' : (${st == 'wait'} ? 'Chờ thanh toán' : 'Đã hủy')">Đã thanh toán</span>
+                                </span>
+                                <span class="s-state s-state--ok" th:if="${t.ngayCheckIn != null}"><i class="bi bi-door-open" aria-hidden="true"></i><span>Đã vào rạp</span></span>
+                                <span class="s-state s-state--when" data-when hidden></span>
+                            </p>
+                            <h2 class="s-pass__title" th:text="${t.tenPhim ?: 'Phim không còn trong hệ thống'}">Tên phim</h2>
+                            <dl class="s-pass__facts">
+                                <div><dt>Suất</dt><dd th:if="${t.gioBatDau != null}"><b th:text="${t.gioBatDau}">19:30</b>, <span th:text="${t.ngayChieu}">12/12/2026</span></dd><dd th:unless="${t.gioBatDau != null}">Không còn lưu</dd></div>
+                                <div><dt>Rạp</dt><dd th:text="${t.tenRap != null} ? ${t.tenRap} + ', ' + ${t.tenPhong} : 'Không còn lưu'">Rạp, phòng</dd></div>
+                                <div><dt>Ghế</dt><dd th:if="${t.danhSachGhe != null}"><b th:text="${t.danhSachGhe}">A1</b> <span class="s-pass__n" th:text="'(' + ${t.soVe} + ' vé)'">(1 vé)</span></dd><dd th:unless="${t.danhSachGhe != null}">Không còn lưu</dd></div>
+                            </dl>
+                        </div>
+                        <div class="s-pass__stub">
+                            <span class="s-pass__label">Mã đơn</span>
+                            <strong class="s-pass__code" th:text="'#' + ${t.maDatVe}">#36</strong>
+                            <span class="s-pass__total" th:text="${#numbers.formatDecimal(t.tongTien, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
+                            <a class="s-pass__open s-pass__pay" th:if="${t.trangThai == 'ChoThanhToan' and t.phuongThuc == 'ChuyenKhoan'}"
+                               th:href="@{/payment/transfer/{id}(id=${t.maDatVe})}">Thanh toán</a>
+                            <button class="s-pass__open" type="button" th:attr="data-open=${t.maDatVe},aria-label='Xem chi tiết đơn #' + ${t.maDatVe}"
+                                    th:classappend="${t.trangThai == 'ChoThanhToan' and t.phuongThuc == 'ChuyenKhoan'} ? 's-pass__open--quiet'">Xem vé</button>
+                        </div>
+
+                        <!-- Nội dung chi tiết của đơn, được chép vào hộp thoại khi mở -->
+                        <template th:id="'pass-' + ${t.maDatVe}">
+                            <div class="s-ticketview" th:classappend="${st == 'off'} ? 'is-void'">
+                                <div class="s-ticketview__top">
+                                    <div class="s-ticketview__poster" th:if="${t.poster != null and !#strings.isEmpty(t.poster)}"><img th:src="${t.poster}" alt=""></div>
+                                    <div class="s-ticketview__head">
+                                        <span class="s-state s-state--paper" th:classappend="'s-state--' + ${st}"
+                                              th:text="${st == 'ok'} ? 'Đã thanh toán' : (${st == 'wait'} ? 'Chờ thanh toán' : 'Đã hủy')">Đã thanh toán</span>
+                                        <h2 class="s-ticketview__title" id="passDialogTitle" th:text="${t.tenPhim ?: 'Phim không còn trong hệ thống'}">Tên phim</h2>
+                                        <p class="s-ticketview__meta">
+                                            <span class="s-tag s-tag--age" th:if="${t.doTuoi != null}" th:text="${t.doTuoi}">T13</span>
+                                            <span th:if="${t.thoiLuong != null}" th:text="${t.thoiLuong} + ' phút'">120 phút</span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <dl class="s-ticketview__grid">
+                                    <div><dt>Ngày chiếu</dt><dd th:text="${t.ngayChieu ?: 'Không còn lưu'}">12/12/2026</dd></div>
+                                    <div><dt>Giờ chiếu</dt><dd th:text="${t.gioBatDau ?: '—'}">19:30</dd></div>
+                                    <div><dt>Phòng</dt><dd th:text="${t.tenPhong ?: '—'}">Phòng 1</dd></div>
+                                    <div><dt>Số vé</dt><dd th:text="${t.soVe}">2</dd></div>
+                                    <div class="is-wide"><dt>Ghế</dt><dd class="s-ticketview__seats" th:text="${t.danhSachGhe ?: 'Không còn lưu'}">A1, A2</dd></div>
+                                    <div class="is-wide"><dt>Rạp</dt><dd><span th:text="${t.tenRap ?: 'Không còn lưu'}">Rạp</span><small th:if="${t.diaChiRap != null}" th:text="${t.diaChiRap}">Địa chỉ</small></dd></div>
+                                </dl>
+                                <div class="s-ticketview__tear" aria-hidden="true"></div>
+                                <div class="s-ticketview__code">
+                                    <span>Mã đơn đặt vé</span>
+                                    <strong th:text="'#' + ${t.maDatVe}">#36</strong>
+                                </div>
+                                <div th:replace="~{user/fragments/site :: qr(${t})}"></div>
+                            </div>
+
+                            <section class="s-payinfo" aria-label="Thanh toán">
+                                <h3 class="s-payinfo__title">Thanh toán</h3>
+                                <dl class="s-payinfo__rows">
+                                    <div class="is-total"><dt>Tổng tiền</dt><dd th:text="${#numbers.formatDecimal(t.tongTien, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd></div>
+                                    <div th:if="${t.tenKhuyenMai != null}"><dt>Ưu đãi đã dùng</dt>
+                                        <dd th:text="${t.tenKhuyenMai} + (${t.phanTramGiam != null} ? ' (giảm ' + ${#numbers.formatDecimal(t.phanTramGiam, 1, 'POINT', 0, 'COMMA')} + '%)' : '')">Ưu đãi</dd></div>
+                                    <div><dt>Phương thức</dt>
+                                        <dd th:text="${t.phuongThuc == null} ? 'Chưa có giao dịch' : (${t.phuongThuc == 'TienMat'} ? 'Tiền mặt' : (${t.phuongThuc == 'Momo'} ? 'Ví MoMo' : (${t.phuongThuc == 'ZaloPay'} ? 'ZaloPay' : (${t.phuongThuc == 'ChuyenKhoan'} ? 'Chuyển khoản' : ${t.phuongThuc}))))">Phương thức</dd></div>
+                                    <div th:if="${t.trangThaiThanhToan != null}"><dt>Trạng thái giao dịch</dt>
+                                        <dd th:text="${t.trangThaiThanhToan == 'ThanhCong'} ? 'Thành công' : (${t.trangThaiThanhToan == 'ThatBai'} ? 'Thất bại' : (${t.trangThaiThanhToan == 'DangXuLy'} ? 'Đang xử lý' : (${t.trangThaiThanhToan == 'HoanTien'} ? 'Đã hoàn tiền' : ${t.trangThaiThanhToan})))">Thành công</dd></div>
+                                    <div th:if="${t.maThanhToan != null}"><dt>Mã giao dịch</dt><dd th:text="'#' + ${t.maThanhToan}">#21</dd></div>
+                                    <div th:if="${t.ngayThanhToan != null}"><dt>Thanh toán lúc</dt><dd th:text="${t.ngayThanhToan}">--</dd></div>
+                                    <div><dt>Đặt lúc</dt><dd th:text="${t.ngayDat}">--</dd></div>
+                                    <div th:if="${t.ghiChu != null and !#strings.isEmpty(t.ghiChu)}"><dt>Ghi chú</dt><dd th:text="${t.ghiChu}">Ghi chú</dd></div>
+                                </dl>
+                            </section>
+
+                            <div class="s-passdlg__actions">
+                                <button class="s-btn s-btn--primary" type="button" data-print th:if="${st == 'ok'}"><i class="bi bi-printer" aria-hidden="true"></i>In vé</button>
+                                <a class="s-btn s-btn--ghost" th:if="${t.maPhim != null}" th:href="@{/movies/detail/{id}(id=${t.maPhim})}">Thông tin phim</a>
+                            </div>
+                        </template>
+                    </article>
+                </div>
+
+                <div class="s-empty" id="walletNone" hidden>
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <strong>Không có đơn nào khớp</strong>
+                    <p>Thử bỏ bớt điều kiện lọc hoặc tìm bằng mã đơn khác.</p>
+                    <button class="s-btn s-btn--ghost" type="button" id="walletReset">Xóa bộ lọc</button>
+                </div>
+
+                <div class="s-wallet-more">
+                    <button class="s-btn s-btn--ghost" type="button" id="walletMore" hidden>Xem thêm</button>
+                </div>
+            </div>
+        </section>
+    </th:block>
+
+    <dialog class="s-dialog s-passdlg" id="passDialog" aria-labelledby="passDialogTitle">
+        <div class="s-passdlg__bar">
+            <span>Chi tiết vé</span>
+            <button class="s-ctl s-passdlg__close" type="button" data-close aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <div class="s-passdlg__body" id="passDialogBody"></div>
+    </dialog>
+</main>
+
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<th:block th:replace="~{user/fragments/site :: scripts}"></th:block>
+
+<script>
+(function () {
+    var wallet = document.getElementById('wallet');
+    if (!wallet) return;
+    var cards = Array.prototype.slice.call(wallet.querySelectorAll('.s-pass'));
+    var PAGE = 8, shown = PAGE, status = '';
+    var $ = function (id) { return document.getElementById(id); };
+    var fold = function (s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); };
+    var now = new Date();
+
+    // Suất sắp tới hay đã chiếu: tính từ giờ chiếu thật của đơn (không phải trạng thái mới)
+    cards.forEach(function (c) {
+        var when = c.querySelector('[data-when]');
+        var show = c.dataset.show ? new Date(c.dataset.show) : null;
+        if (!when || !show || isNaN(show) || c.dataset.status === 'Huy') return;
+        if (show > now) { when.textContent = 'Sắp chiếu'; when.classList.add('s-state--soon'); }
+        else { when.textContent = 'Đã chiếu'; c.classList.add('is-past'); }
+        when.hidden = false;
+    });
+
+    // Chỉ giữ chip trạng thái có đơn thật
+    document.querySelectorAll('#statusChips .s-chip').forEach(function (chip) {
+        var s = chip.dataset.status;
+        if (!s) return;
+        var n = cards.filter(function (c) { return c.dataset.status === s; }).length;
+        if (!n) chip.remove(); else chip.textContent += ' (' + n + ')';
+    });
+
+    function apply(resetPage) {
+        if (resetPage) shown = PAGE;
+        var q = fold($('fSearch').value.trim()).replace(/^#/, '');
+        var from = $('fFrom').value, to = $('fTo').value;
+        var dir = $('fSort').value === 'old' ? 1 : -1;
+        // Gõ đúng một mã đơn đang có thì chỉ hiện đơn đó, không khớp tiền tố (3 không kéo theo 36, 35…)
+        var exact = /^\d+$/.test(q) && cards.some(function (c) { return String(c.dataset.id) === q; });
+        var list = cards.filter(function (c) {
+            if (exact) return String(c.dataset.id) === q;
+            if (status && c.dataset.status !== status) return false;
+            var day = (c.dataset.booked || '').slice(0, 10);
+            if (from && day < from) return false;
+            if (to && day > to) return false;
+            if (!q) return true;
+            return String(c.dataset.id) === q || String(c.dataset.id).indexOf(q) === 0 || fold(c.dataset.title).indexOf(q) !== -1;
+        });
+        list.sort(function (a, b) { return a.dataset.booked < b.dataset.booked ? -dir : (a.dataset.booked > b.dataset.booked ? dir : 0); });
+        cards.forEach(function (c) { c.hidden = true; });
+        list.forEach(function (c, i) { wallet.appendChild(c); c.hidden = i >= shown; });
+        $('walletNone').hidden = list.length > 0;
+        $('walletMore').hidden = list.length <= shown;
+        $('walletCount').textContent = list.length === cards.length
+            ? cards.length + ' đơn'
+            : list.length + ' / ' + cards.length + ' đơn';
+    }
+
+    ['fSearch', 'fFrom', 'fTo', 'fSort'].forEach(function (id) {
+        $(id).addEventListener(id === 'fSearch' ? 'input' : 'change', function () { apply(true); });
+    });
+    $('statusChips').addEventListener('click', function (e) {
+        var chip = e.target.closest('.s-chip');
+        if (!chip) return;
+        status = chip.dataset.status;
+        this.querySelectorAll('.s-chip').forEach(function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+        apply(true);
+    });
+    $('walletMore').addEventListener('click', function () { shown += PAGE; apply(false); });
+    $('walletReset').addEventListener('click', function () {
+        $('walletFilter').reset(); status = '';
+        document.querySelectorAll('#statusChips .s-chip').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.status ? 'false' : 'true'); });
+        apply(true);
+    });
+
+    // Chi tiết vé
+    var dlg = $('passDialog'), body = $('passDialogBody'), opener = null;
+    wallet.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-open]');
+        var card = e.target.closest('.s-pass');
+        if (!btn && card && !e.target.closest('a, button')) btn = card.querySelector('[data-open]');
+        if (!btn) return;
+        var tpl = $('pass-' + btn.dataset.open);
+        if (!tpl) return;
+        opener = btn;
+        body.replaceChildren(tpl.content.cloneNode(true));
+        if (window.renderQr) window.renderQr(body);
+        dlg.showModal();
+    });
+    dlg.addEventListener('click', function (e) {
+        if (e.target === dlg || e.target.closest('[data-close]')) dlg.close();
+        if (e.target.closest('[data-print]')) window.print();
+    });
+    dlg.addEventListener('close', function () { if (opener) opener.focus(); });
+
+    apply(true);
+})();
+</script>
 </body>
 </html>

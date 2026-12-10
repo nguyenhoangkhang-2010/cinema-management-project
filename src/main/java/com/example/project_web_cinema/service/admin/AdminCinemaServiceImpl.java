@@ -45,6 +45,11 @@ public class AdminCinemaServiceImpl implements AdminCinemaService {
         cinema.setTenRap(cinemaDTO.getTenRap());
         cinema.setDiaChi(cinemaDTO.getDiaChi());
         cinema.setSoDienThoai(cinemaDTO.getSoDienThoai());
+        String status = cinemaDTO.getTrangThai() == null || cinemaDTO.getTrangThai().isBlank() ? "HoatDong" : cinemaDTO.getTrangThai();
+        if (!status.equals("HoatDong") && !status.equals("TamNgung")) {
+            throw new RuntimeException("Trạng thái rạp không hợp lệ");
+        }
+        cinema.setTrangThai(status);
 
         Cinema savedCinema = cinemaRepository.save(cinema);
         return mapToDTO(savedCinema);
@@ -63,6 +68,7 @@ public class AdminCinemaServiceImpl implements AdminCinemaService {
                 .diaChi(cinema.getDiaChi())
                 .soDienThoai(cinema.getSoDienThoai())
                 .soLuongPhong(cinema.getDsPhong() != null ? cinema.getDsPhong().size() : 0)
+                .trangThai(cinema.getTrangThai() != null ? cinema.getTrangThai() : "HoatDong")
                 .build();
     }
 }

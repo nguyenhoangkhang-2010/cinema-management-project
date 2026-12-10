@@ -1,418 +1,323 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cinema All Star - Trang Chủ</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
-    <style>
-        .movie-grid-container { padding: 20px 0; }
-        .movie-card-premium { background: #ffffff; border-radius: 16px !important; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1); position: relative; }
-        .poster-wrapper { position: relative; overflow: hidden; border-radius: 16px 16px 0 0; }
-        .custom-movie-poster { height: 380px; width: 100%; object-fit: cover; transition: transform 0.6s ease; }
-        .movie-card-premium:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(220, 38, 38, 0.15); }
-        .movie-card-premium:hover .custom-movie-poster { transform: scale(1.06); }
-        .movie-info-wrap { padding: 1.25rem 1rem; background: #ffffff; border-top: 1px solid #f8fafc; }
-        .movie-title-premium { font-size: 1rem; font-weight: 700; color: #1e293b; margin-bottom: 0.75rem; transition: color 0.3s; }
-        .movie-card-premium:hover .movie-title-premium { color: #dc2626; }
-        .btn-booking-premium { background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%); color: #ffffff !important; font-weight: 700; letter-spacing: 1px; padding: 0.65rem 1rem; border: none; border-radius: 12px; box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3); transition: all 0.3s ease; text-transform: uppercase; font-size: 0.8rem; }
-        .btn-booking-premium:hover { background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); box-shadow: 0 6px 20px rgba(220, 38, 38, 0.5); transform: translateY(-1px); }
-        .btn-login-remind { background-color: #f1f5f9; color: #64748b !important; font-weight: 600; padding: 0.65rem 1rem; border-radius: 12px; border: 1px dashed #cbd5e1; transition: all 0.3s; font-size: 0.8rem; }
-        .btn-login-remind:hover { background-color: #e2e8f0; color: #334155 !important; }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
-<body class="bg-light">
-    <!-- HEADER TỔNG -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 shadow-sm" th:fragment="nav">
-        <div class="container">
-            <a class="navbar-brand fw-bold" th:href="@{/}">Cinema <span class="text-warning">All Star</span></a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            
-            <div class="collapse navbar-collapse" id="mainNav">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link fw-bold" th:classappend="${#strings.contains(#execInfo.templateName, 'home')} ? 'text-warning' : ''" th:href="@{/}">Trang Chủ</a>
-                    </li>
-                    
-                    <!-- MEGA MENU PHIM -->
-                    <li class="nav-item dropdown position-static mega-menu-container">
-                        <a class="nav-link fw-bold" th:classappend="${#strings.contains(#execInfo.templateName, 'movie')} ? 'text-warning' : ''" href="#" id="megaMenuPhim">
-                            PHIM <i class="bi bi-chevron-down ms-1" style="font-size: 0.8rem;"></i>
-                        </a>
-                        <div class="dropdown-menu mega-menu shadow-lg border-0 mt-0 p-0 overflow-hidden">
-                            <div class="container-fluid p-0">
-                                <div class="row g-0">
-                                    <!-- Cột trái: Phân loại -->
-                                    <div class="col-md-3 bg-light p-4 border-end">
-                                        <div class="nav flex-column nav-pills mega-nav-pills gap-2" role="tablist" aria-orientation="vertical">
-                                            <button class="nav-link text-start fw-bold active" data-bs-toggle="pill" data-bs-target="#megaDangChieu" type="button" role="tab">PHIM ĐANG CHIẾU</button>
-                                            <button class="nav-link text-start fw-bold" data-bs-toggle="pill" data-bs-target="#megaSapChieu" type="button" role="tab">PHIM SẮP CHIẾU</button>
-                                            <button class="nav-link text-start fw-bold" data-bs-toggle="pill" data-bs-target="#megaOnline" type="button" role="tab">PHIM ONLINE</button>
-                                        </div>
-                                    </div>
-                                    <!-- Cột phải: Danh sách phim ảnh dọc -->
-                                    <div class="col-md-9 p-4">
-                                        <div class="tab-content">
-                                            <div class="tab-pane fade show active" id="megaDangChieu" role="tabpanel">
-                                                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
-                                                    <h5 class="fw-bold text-danger m-0">PHIM ĐANG CHIẾU</h5>
-                                                    <a th:href="@{/movies/showing}" class="text-decoration-none text-danger fw-bold small">Xem tất cả <i class="bi bi-chevron-right"></i></a>
-                                                </div>
-                                                <div class="row g-4 mega-content"></div>
-                                            </div>
-                                            <div class="tab-pane fade" id="megaSapChieu" role="tabpanel">
-                                                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
-                                                    <h5 class="fw-bold text-primary m-0">PHIM SẮP CHIẾU</h5>
-                                                    <a th:href="@{/movies/coming-soon}" class="text-decoration-none text-primary fw-bold small">Xem tất cả <i class="bi bi-chevron-right"></i></a>
-                                                </div>
-                                                <div class="row g-4 mega-content"></div>
-                                            </div>
-                                            <div class="tab-pane fade" id="megaOnline" role="tabpanel">
-                                                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
-                                                    <h5 class="fw-bold text-success m-0">PHIM ONLINE</h5>
-                                                    <a th:href="@{/movies/online}" class="text-decoration-none text-success fw-bold small">Xem tất cả <i class="bi bi-chevron-right"></i></a>
-                                                </div>
-                                                <div class="row g-4 mega-content"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-bold" th:classappend="${#strings.contains(#execInfo.templateName, 'events')} ? 'text-warning' : ''" th:href="@{/events}">Sự Kiện</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-bold" th:classappend="${#strings.contains(#execInfo.templateName, 'promotion') or #strings.contains(#execInfo.templateName, 'khuyen-mai')} ? 'text-warning' : ''" th:href="@{/khuyen-mai}">Khuyến Mãi</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-bold" th:classappend="${#strings.contains(#execInfo.templateName, 'online')} ? 'text-warning' : ''" th:href="@{/phim-online}">Phim Online</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-bold" th:classappend="${#strings.contains(#execInfo.templateName, 'about')} ? 'text-warning' : ''" th:href="@{/about}">Giới Thiệu</a>
-                    </li>
-                </ul>
-                
-                <!-- GIAO DIỆN CHƯA ĐĂNG NHẬP -->
-                <div sec:authorize="!isAuthenticated()" class="d-flex align-items-center">
-                    <a th:href="@{/login}" class="btn btn-outline-dark fw-bold me-2 px-4">Đăng Nhập</a>
-                    <a th:href="@{/register}" class="btn btn-warning fw-bold px-4">Đăng Ký</a>
-                </div>
-                
-                <!-- GIAO DIỆN ĐÃ ĐĂNG NHẬP (Hiển thị Avatar & Menu Dropdown) -->
-                <div sec:authorize="isAuthenticated()" class="dropdown position-relative">
-                    <!-- Vòng tròn Avatar -->
-                    <div class="d-flex align-items-center avatar-circle-wrap ms-3" tabindex="0">
-                        <i class="bi bi-person-fill fs-4 text-secondary"></i>
-                    </div>
-                    
-                    <!-- Menu Dropdown của Account -->
-                    <ul class="dropdown-menu dropdown-menu-end custom-profile-menu shadow-lg">
-                        <li class="px-3 py-2 border-bottom mb-2 text-center bg-light rounded-top">
-                            <span class="fw-bold d-block text-dark user-name-text" sec:authentication="name">Tên User</span>
-                        </li>
-                        <li><a class="dropdown-item py-2 fw-medium" th:href="@{/profile}"><i class="bi bi-person-lines-fill me-2 text-secondary"></i>Hồ Sơ Của Tôi</a></li>
-                        <li><a class="dropdown-item py-2 fw-medium" th:href="@{/user/history}"><i class="bi bi-ticket-perforated me-2 text-secondary"></i>Lịch Sử Đặt Vé</a></li>
-                        <!-- Chỉ hiện nút này nếu Role là Admin -->
-                        <li sec:authorize="hasRole('Admin')">
-                            <a class="dropdown-item py-2 fw-bold text-primary" th:href="@{/admin/dashboard}">
-                                <i class="bi bi-speedometer2 me-2"></i>Quản Lý Hệ Thống
-                            </a>
-                        </li>
-                        
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <form th:action="@{/logout}" method="post">
-                                <button type="submit" class="dropdown-item py-2 fw-bold text-danger">
-                                    <i class="bi bi-box-arrow-right me-2"></i>Đăng Xuất
-                                </button>
-                            </form>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </nav>
+<body class="site">
 
-    <!-- Banner Slider (Auto 5s) -->
-    <div id="homeBannerCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="5000">
-        <div class="carousel-indicators">
-            <button th:each="movie, iterStat : ${homeData?.heroSlider}" type="button" data-bs-target="#homeBannerCarousel" 
-                    th:data-bs-slide-to="${iterStat.index}" th:classappend="${iterStat.index == 0} ? 'active'"></button>
-        </div>
-        <div class="carousel-inner">
-            <!-- Hiển thị banner mặc định nếu hệ thống chưa có phim sắp chiếu -->
-            <div class="carousel-item active" th:if="${homeData == null or #lists.isEmpty(homeData?.heroSlider)}">
-                <img src="https://i.pinimg.com/1200x/cb/a2/8f/cba28fa0c8e5cc8823090c602378ec0f.jpg" 
-                     class="d-block w-100" style="height: 65vh; object-fit: cover; filter: brightness(0.6);" alt="Default Banner">
-                <div class="carousel-caption d-none d-md-block text-start" style="bottom: 20%;">
-                    <h1 class="display-4 fw-bold text-white text-uppercase">Hệ Thống Rạp Phim Hiện Đại</h1>
-                    <p class="fs-5 text-light mb-4">Trải nghiệm điện ảnh đỉnh cao cùng Cinema All Star</p>
-                    <a th:href="@{/store}" class="btn btn-warning btn-lg fw-bold px-4 rounded-pill shadow">ĐẶT VÉ NGAY</a>
-                </div>
-            </div>
+<header th:replace="~{user/fragments/site :: nav('home')}"></header>
 
-            <div class="carousel-item" th:each="movie, iterStat : ${homeData?.heroSlider}" th:classappend="${iterStat.index == 0} ? 'active'">
-                <img th:src="${movie.poster != null and movie.poster != ''} ? ${movie.poster} : 'https://placehold.co/1200x500?text=Banner'" 
-                     class="d-block w-100" style="height: 65vh; object-fit: cover; filter: brightness(0.6);" alt="Banner">
-                <div class="carousel-caption d-none d-md-block text-start" style="bottom: 20%;">
-                    <h1 class="display-4 fw-bold text-white text-uppercase" th:text="${movie.tenPhim}">Tên Phim</h1>
-                    <p class="fs-5 text-light mb-4">
-                        <span th:if="${movie.ngayKhoiChieu != null}">Khởi chiếu: <span th:text="${#temporals.format(movie.ngayKhoiChieu, 'dd/MM/yyyy')}"></span></span>
-                        <span th:if="${movie.ngayKhoiChieu == null}" class="text-warning fw-bold"><i class="bi bi-fire me-1"></i> ĐANG CHIẾU TẠI RẠP</span>
-                    </p>
-                    <a th:if="${movie.trailer != null}" th:href="${movie.trailer}" target="_blank" class="btn btn-danger btn-lg fw-bold px-4 rounded-pill me-2"><i class="bi bi-play-btn me-2"></i>TRAILER</a>
-                    <a th:href="@{'/movie/' + ${movie.maPhim}}" class="btn btn-warning btn-lg fw-bold px-4 rounded-pill shadow">XEM CHI TIẾT</a>
-                </div>
-            </div>
-        </div>
-        <button class="carousel-control-prev" type="button" data-bs-target="#homeBannerCarousel" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon"></span>
-        </button>
-        <button class="carousel-control-next" type="button" data-bs-target="#homeBannerCarousel" data-bs-slide="next">
-            <span class="carousel-control-next-icon"></span>
-        </button>
+<main id="main"
+      th:with="heroList=${!#lists.isEmpty(phimDangChieu)} ? ${phimDangChieu} : ${phimSapChieu}">
+
+    <!-- Báo lý do khi bị chuyển về trang chủ (suất chiếu đã đóng, đơn không tồn tại...) -->
+    <div class="s-wrap s-homealert" th:if="${param.error != null}">
+        <p class="s-alert" role="alert" th:switch="${param.error[0]}">
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+            <span th:case="'ShowtimeClosed'">Suất chiếu này đã bắt đầu hoặc phim không còn bán vé tại rạp. Vui lòng chọn suất khác.</span>
+            <span th:case="'ShowtimeNotFound'">Không tìm thấy suất chiếu này.</span>
+            <span th:case="'OrderNotFound'">Không tìm thấy đơn đặt vé này trong tài khoản của bạn.</span>
+            <span th:case="*">Không mở được trang bạn yêu cầu.</span>
+        </p>
     </div>
 
-    <!-- Thanh Tìm Kiếm & Mua Vé -->
-    <div class="container search-bar-container">
-        <div class="row bg-white p-3 shadow rounded">
-            <div class="col-md-3">
-                <select id="qb-movie" class="form-select fw-semibold text-secondary">
-                    <option value="">Chọn Phim</option>
-                </select>
+    <!-- ===== HERO (Premium): ảnh ngang tràn viền, chuyển cảnh mờ dần, chọn phim bằng thumbnail ===== -->
+    <section class="s-stage" aria-label="Phim nổi bật" aria-roledescription="carousel"
+             th:if="${heroList != null and !#lists.isEmpty(heroList)}">
+        <div class="s-stage__slide" th:each="m, it : ${heroList}" th:if="${it.index < 5}"
+             th:classappend="${it.index == 0} ? 'is-on'"
+             th:attr="data-slide=${it.index}, aria-hidden=${it.index > 0} ? 'true' : 'false'">
+            <div class="s-stage__media" aria-hidden="true">
+                <th:block th:replace="~{user/fragments/site :: backdrop(${m}, 's-stage__img')}"></th:block>
             </div>
-            <div class="col-md-3"><select id="qb-cinema" class="form-select fw-semibold text-secondary" disabled><option value="">Chọn Rạp</option></select></div>
-            <div class="col-md-2"><select id="qb-date" class="form-select fw-semibold text-secondary" disabled><option value="">Chọn Ngày</option></select></div>
-            <div class="col-md-2"><select id="qb-showtime" class="form-select fw-semibold text-secondary" disabled><option value="">Chọn Suất</option></select></div>
-            <div class="col-md-2">
-                <!-- Nút hiển thị tùy theo trạng thái đăng nhập -->
-                <button id="qb-btn-submit" onclick="submitQuickBooking()" class="btn btn-warning w-100 fw-bold" sec:authorize="isAuthenticated()" disabled>Mua vé nhanh</button>
-                <a th:href="@{/login}" class="btn btn-outline-danger w-100 fw-bold" sec:authorize="!isAuthenticated()">Đăng nhập mua vé</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- SECTION PHIM (AJAX TABS) -->
-    <div class="container py-5">
-        <div class="d-flex justify-content-center align-items-center mb-4">
-            <h2 class="fw-bold text-dark me-4">PHIM</h2>
-            <ul class="nav custom-movie-tabs" id="movieTabs" role="tablist">
-                <li class="nav-item"><button class="nav-link active" onclick="loadTabMovies('DangChieu', this)">Đang chiếu</button></li>
-                <li class="nav-item"><button class="nav-link" onclick="loadTabMovies('SapChieu', this)">Sắp chiếu</button></li>
-                <li class="nav-item"><button class="nav-link" onclick="loadTabMovies('Online', this)">Online</button></li>
-            </ul>
-        </div>
-        
-        <div class="row row-cols-1 row-cols-md-4 g-4" id="ajaxTabContent">
-            <!-- Dữ liệu được Load qua JS -->
-            <div class="loading-spinner w-100"><div class="spinner-border text-danger" role="status"></div></div>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="bg-dark text-light mt-5 py-4">
-        <div class="container text-center">
-            <p class="mb-0">Cinema All Star - Hệ thống rạp chiếu phim hàng đầu &copy; 2026</p>
-        </div>
-    </footer>
-    
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <!-- Logic Tải Mega Menu và Tab Phim -->
-    <script th:fragment="megaMenuScript">
-        document.addEventListener('DOMContentLoaded', () => {
-            // 1. Fetch Mega Menu
-            fetch('/api/movies/mega-menu')
-                .then(res => res.json())
-                .then(data => {
-                    renderMegaMenu('megaDangChieu', data.dangChieu);
-                    renderMegaMenu('megaSapChieu', data.sapChieu);
-                    renderMegaMenu('megaOnline', data.online);
-                });
-
-            // Kích hoạt tab trong Mega Menu tự động khi user trỏ chuột qua (UX Chuẩn rạp phim)
-            document.querySelectorAll('.mega-nav-pills .nav-link').forEach(function(pill) {
-                pill.addEventListener('mouseenter', function() {
-                    const tab = new bootstrap.Tab(this);
-                    tab.show();
-                });
-            });
-
-            // 2. Load Default Tab (Đang Chiếu)
-            const defaultTab = document.querySelector('.custom-movie-tabs .nav-link.active');
-            if (defaultTab) {
-                loadTabMovies('DangChieu', defaultTab);
-            }
-        });
-
-        function renderMegaMenu(containerId, movies) {
-            const tabElement = document.getElementById(containerId);
-            if (!tabElement) return;
-            const container = tabElement.querySelector('.mega-content');
-            if (!container) return;
-            container.innerHTML = movies.slice(0, 4).map(m => `
-                <div class="col-lg-6 col-md-12">
-                    <a href="/movies/detail/${m.maPhim}" class="text-decoration-none d-flex align-items-start gap-3 p-2 rounded-3 hover-card-mega">
-                        <div class="overflow-hidden rounded-3 shadow-sm flex-shrink-0" style="width: 90px; height: 90px;">
-                            <img src="${m.poster || 'https://placehold.co/150x150'}" class="mega-img-square" alt="${m.tenPhim}">
-                        </div>
-                        <div class="d-flex flex-column text-start flex-grow-1 overflow-hidden pt-1">
-                            <h6 class="mega-card-title text-truncate w-100 mb-1" title="${m.tenPhim}">${m.tenPhim}</h6>
-                            <span class="text-muted small text-truncate mt-1"><i class="bi bi-person-video me-1"></i>${m.daoDien ? m.daoDien : 'Đang cập nhật'}</span>
-                            <span class="text-muted small text-truncate mt-1"><i class="bi bi-calendar3 me-1"></i>${m.ngayKhoiChieu ? m.ngayKhoiChieu : 'Sắp chiếu'}</span>
-                        </div>
+            <div class="s-wrap s-stage__content">
+                <p class="s-stage__kicker">
+                    <span class="s-tag s-tag--red" th:if="${m.trangThai.name() == 'DangChieu'}">Đang chiếu</span>
+                    <span class="s-tag" th:if="${m.trangThai.name() == 'SapChieu'}"
+                          th:text="${m.ngayKhoiChieu != null} ? 'Khởi chiếu ' + ${#temporals.format(m.ngayKhoiChieu, 'dd/MM')} : 'Sắp chiếu'">Sắp chiếu</span>
+                    <span class="s-tag s-tag--age" th:text="${m.doTuoi != null and m.doTuoi > 0} ? 'T' + ${m.doTuoi} : 'P'">T13</span>
+                    <span class="s-stage__fact" th:if="${m.thoiLuong != null}" th:text="${m.thoiLuong} + ' phút'">120 phút</span>
+                    <span class="s-stage__fact" th:if="${m.dsTheLoai != null and !#lists.isEmpty(m.dsTheLoai)}" th:text="${#strings.listJoin(m.dsTheLoai.![tenLoai], ', ')}">Hài</span>
+                </p>
+                <h1 class="s-stage__title" th:if="${it.index == 0}" th:text="${m.tenPhim}">Tên phim</h1>
+                <h2 class="s-stage__title" th:unless="${it.index == 0}" th:text="${m.tenPhim}">Tên phim</h2>
+                <p class="s-stage__line" th:if="${m.moTa != null and m.moTa != ''}" th:text="${m.moTa}">Mô tả</p>
+                <div class="s-stage__actions">
+                    <a class="s-btn s-btn--primary" th:if="${m.trangThai.name() == 'DangChieu'}" th:href="@{'/book/' + ${m.maPhim}}">
+                        <i class="bi bi-ticket-perforated" aria-hidden="true"></i>Đặt vé
+                    </a>
+                    <a class="s-btn" th:href="@{'/movies/detail/' + ${m.maPhim}}"><i class="bi bi-info-circle" aria-hidden="true"></i>Thông tin</a>
+                    <a class="s-btn s-btn--ghost" th:if="${m.trailer != null and m.trailer != ''}" th:href="${m.trailer}" target="_blank" rel="noopener">
+                        <i class="bi bi-play-fill" aria-hidden="true"></i>Trailer
                     </a>
                 </div>
-            `).join('');
+            </div>
+        </div>
+        <div class="s-wrap s-stage__pickwrap" th:if="${#lists.size(heroList) > 1}">
+            <div class="s-stage__picker" role="group" aria-label="Chọn phim nổi bật">
+                <button class="s-stage__pick" type="button" th:each="d, di : ${heroList}" th:if="${di.index < 5}"
+                        th:classappend="${di.index == 0} ? 'is-on'"
+                        th:attr="data-go=${di.index}, aria-pressed=${di.index == 0} ? 'true' : 'false', aria-label=${d.tenPhim}">
+                    <th:block th:replace="~{user/fragments/site :: backdrop(${d}, 's-stage__thumb')}"></th:block>
+                    <span class="s-stage__pickname" th:text="${d.tenPhim}">Tên</span>
+                    <span class="s-stage__progress" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Hệ thống chưa có phim nào đang hoặc sắp chiếu -->
+    <section class="s-pagehead" th:if="${heroList == null or #lists.isEmpty(heroList)}">
+        <div class="s-wrap">
+            <h1 class="s-display s-h1">Cinema All Star</h1>
+            <p class="s-lede">Lịch chiếu đang được cập nhật. Trong lúc chờ, bạn có thể xem phim online.</p>
+            <div class="s-hero__actions"><a class="s-btn s-btn--primary" th:href="@{/phim-online}">Xem phim online</a></div>
+        </div>
+    </section>
+
+    <!-- ===== MUA VÉ NHANH ===== -->
+    <!-- Không có phim đang chiếu thì không có suất để mua nhanh -->
+    <section class="s-quick" aria-labelledby="qbTitle" th:unless="${#lists.isEmpty(phimDangChieu)}">
+        <div class="s-wrap">
+            <div class="s-quick__box">
+                <h2 class="s-quick__title" id="qbTitle">Mua vé nhanh</h2>
+                <div class="s-field"><label for="qb-movie">Phim</label>
+                    <select id="qb-movie" class="s-select" disabled><option value="">Chọn phim</option></select></div>
+                <div class="s-field"><label for="qb-cinema">Rạp</label>
+                    <select id="qb-cinema" class="s-select" disabled><option value="">Chọn rạp</option></select></div>
+                <div class="s-field"><label for="qb-date">Ngày</label>
+                    <select id="qb-date" class="s-select" disabled><option value="">Chọn ngày</option></select></div>
+                <div class="s-field"><label for="qb-showtime">Suất</label>
+                    <select id="qb-showtime" class="s-select" disabled><option value="">Chọn suất</option></select></div>
+                <button id="qb-btn-submit" type="button" class="s-btn s-btn--primary" sec:authorize="isAuthenticated()" disabled>Chọn ghế</button>
+                <a th:href="@{/login}" class="s-btn s-btn--paper" sec:authorize="!isAuthenticated()">Đăng nhập để mua vé</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== TOP BÁN CHẠY (Streaming): thứ hạng theo số vé đã bán thật ===== -->
+    <section class="s-section" aria-labelledby="topTitle" th:unless="${#lists.isEmpty(topPhim)}">
+        <div class="s-wrap">
+            <div class="s-head">
+                <div>
+                    <h2 class="s-head__title" id="topTitle">Top phim bán chạy</h2>
+                    <p class="s-head__sub">Xếp theo số vé đã bán tại các rạp All Star.</p>
+                </div>
+                <div th:replace="~{user/fragments/site :: railnav('topRail')}"></div>
+            </div>
+            <ol class="s-top" id="topRail">
+                <li class="s-top__item" th:each="m, it : ${topPhim}">
+                    <span class="s-top__num" aria-hidden="true" th:text="${it.count}">1</span>
+                    <a class="s-top__poster" th:href="@{'/movies/detail/' + ${m.maPhim}}"
+                       th:attr="aria-label='Hạng ' + ${it.count} + ': ' + ${m.tenPhim}">
+                        <img th:if="${m.poster != null and m.poster != ''}" th:src="${m.poster}" alt="" loading="lazy">
+                        <span class="s-noimg" th:unless="${m.poster != null and m.poster != ''}"><i class="bi bi-film" aria-hidden="true"></i></span>
+                    </a>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <!-- ===== ĐANG CHIẾU (Streaming rail) ===== -->
+    <section class="s-section" aria-labelledby="nowTitle">
+        <div class="s-wrap">
+            <div class="s-head">
+                <div>
+                    <h2 class="s-head__title" id="nowTitle">Đang chiếu tại rạp</h2>
+                    <p class="s-head__sub" th:unless="${#lists.isEmpty(phimDangChieu)}">Rê chuột lên poster để xem nhanh thông tin.</p>
+                </div>
+                <div class="s-head__tools">
+                    <a class="s-link" th:href="@{/movies/showing}">Tất cả</a>
+                    <div th:replace="~{user/fragments/site :: railnav('nowRail')}"></div>
+                </div>
+            </div>
+            <div class="s-rail s-rail--peek" id="nowRail" tabindex="0" aria-label="Danh sách phim đang chiếu" th:unless="${#lists.isEmpty(phimDangChieu)}">
+                <th:block th:each="m : ${phimDangChieu}"><article th:replace="~{user/fragments/site :: peek(${m}, 'showing')}"></article></th:block>
+            </div>
+            <div class="s-empty" th:if="${#lists.isEmpty(phimDangChieu)}">
+                <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                <strong>Chưa có phim đang chiếu</strong>
+                <span>Lịch chiếu mới sẽ xuất hiện tại đây.</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== SẮP CHIẾU: lịch khởi chiếu ===== -->
+    <section class="s-section" aria-labelledby="soonTitle" th:if="${homeData != null and !#lists.isEmpty(homeData.upcomingMovies)}">
+        <div class="s-wrap s-split">
+            <div>
+                <h2 class="s-head__title" id="soonTitle">Sắp khởi chiếu</h2>
+                <p class="s-head__sub">Những phim sẽ lên lịch chiếu tại rạp, theo ngày khởi chiếu.</p>
+                <p style="margin-top: var(--s-space-5)"><a class="s-link" th:href="@{/movies/coming-soon}">Xem lịch phim sắp chiếu</a></p>
+            </div>
+            <div class="s-calendar">
+                <a class="s-calendar__row" th:each="m : ${homeData.upcomingMovies}" th:href="@{'/movies/detail/' + ${m.maPhim}}">
+                    <span class="s-calendar__day" th:if="${m.ngayKhoiChieu != null}">
+                        <span th:text="${#temporals.format(m.ngayKhoiChieu, 'dd/MM')}">20/06</span>
+                        <small th:text="${#temporals.format(m.ngayKhoiChieu, 'yyyy')}">2026</small>
+                    </span>
+                    <span class="s-calendar__day" th:unless="${m.ngayKhoiChieu != null}"><small>Chưa có ngày</small></span>
+                    <img class="s-calendar__thumb" th:if="${m.poster != null and m.poster != ''}" th:src="${m.poster}" alt="" loading="lazy">
+                    <span class="s-calendar__thumb" th:unless="${m.poster != null and m.poster != ''}"></span>
+                    <span class="s-calendar__name" th:text="${m.tenPhim}">Tên phim</span>
+                    <span class="s-calendar__sub">Chi tiết</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== ƯU ĐÃI ĐANG ÁP DỤNG ===== -->
+    <section class="s-section" aria-labelledby="dealTitle">
+        <div class="s-wrap">
+            <div class="s-head">
+                <div>
+                    <h2 class="s-head__title" id="dealTitle">Ưu đãi dùng được hôm nay</h2>
+                    <p class="s-head__sub">Chọn ưu đãi ở bước thanh toán khi đặt vé.</p>
+                </div>
+                <a class="s-link" th:href="@{/khuyen-mai}">Tất cả khuyến mãi</a>
+            </div>
+            <div class="s-offers" th:unless="${#lists.isEmpty(uuDai)}">
+                <th:block th:each="p : ${uuDai}"><article th:replace="~{user/fragments/site :: ticket(${p}, 'live')}"></article></th:block>
+            </div>
+            <div class="s-empty" th:if="${#lists.isEmpty(uuDai)}">
+                <i class="bi bi-ticket-detailed" aria-hidden="true"></i>
+                <strong>Hiện chưa có ưu đãi còn hạn</strong>
+                <span>Các chương trình mới sẽ được cập nhật trên trang khuyến mãi.</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PHIM ONLINE (Streaming): thẻ ngang 16:9 từ khung hình trailer ===== -->
+    <section class="s-section" aria-labelledby="onlineTitle" th:unless="${#lists.isEmpty(phimOnline)}">
+        <div class="s-wrap">
+            <div class="s-head">
+                <div>
+                    <h2 class="s-head__title" id="onlineTitle">Xem ngay tại nhà</h2>
+                    <p class="s-head__sub">Phim có sẵn để xem trên trình duyệt.</p>
+                </div>
+                <div class="s-head__tools">
+                    <a class="s-link" th:href="@{/phim-online}">Kho phim online</a>
+                    <div th:replace="~{user/fragments/site :: railnav('onlineRail')}"></div>
+                </div>
+            </div>
+            <div class="s-rail s-rail--wide" id="onlineRail" tabindex="0" aria-label="Danh sách phim online">
+                <a class="s-tile" th:each="m : ${phimOnline}" th:href="@{'/watch/' + ${m.maPhim}}">
+                    <span class="s-tile__media">
+                        <th:block th:replace="~{user/fragments/site :: backdrop(${m}, 's-tile__img')}"></th:block>
+                        <span class="s-tile__play" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+                    </span>
+                    <span class="s-tile__name" th:text="${m.tenPhim}">Tên phim</span>
+                    <span class="s-tile__meta">
+                        <span th:if="${m.thoiLuong != null}" th:text="${m.thoiLuong} + ' phút'"></span>
+                        <span th:if="${m.dsTheLoai != null and !#lists.isEmpty(m.dsTheLoai)}" th:text="${#strings.listJoin(m.dsTheLoai.![tenLoai], ', ')}"></span>
+                    </span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== SỰ KIỆN (Editorial): băng giấy sáng, chữ serif ===== -->
+    <section class="s-paperband" aria-labelledby="eventTitle">
+        <div class="s-wrap s-paperband__inner">
+            <h2 class="s-serif s-paperband__title" id="eventTitle">Ở rạp tuần này có gì</h2>
+            <div class="s-paperband__body">
+                <p>Suất chiếu ra mắt, chương trình đồng giá và hoạt động dành cho học sinh, sinh viên tại các rạp All Star.</p>
+                <a class="s-btn s-btn--ink" th:href="@{/events}">Xem lịch sự kiện</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+
+<script>
+    // ---------- Hero: chuyển cảnh mờ dần, chọn bằng thumbnail, tự chạy 8s ----------
+    (function () {
+        var stage = document.querySelector('.s-stage');
+        if (!stage) return;
+        var slides = Array.prototype.slice.call(stage.querySelectorAll('.s-stage__slide'));
+        var picks = Array.prototype.slice.call(stage.querySelectorAll('.s-stage__pick'));
+        if (slides.length < 2) return;
+        stage.classList.add('is-ready');
+        var current = 0, timer = null;
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function show(i) {
+            current = (i + slides.length) % slides.length;
+            slides.forEach(function (s, k) {
+                s.classList.toggle('is-on', k === current);
+                s.setAttribute('aria-hidden', String(k !== current));
+                s.inert = k !== current;
+            });
+            picks.forEach(function (p, k) {
+                p.classList.toggle('is-on', k === current);
+                p.setAttribute('aria-pressed', String(k === current));
+            });
+        }
+        function start() {
+            if (reduce) return;
+            stop(); stage.classList.add('is-playing');
+            timer = setInterval(function () { show(current + 1); }, 8000);
+        }
+        function stop() { clearInterval(timer); stage.classList.remove('is-playing'); }
+        picks.forEach(function (p) { p.addEventListener('click', function () { show(+p.dataset.go); start(); }); });
+        stage.addEventListener('mouseenter', stop);
+        stage.addEventListener('mouseleave', start);
+        stage.addEventListener('focusin', stop);
+        stage.addEventListener('focusout', start);
+        show(0); start();
+    })();
+
+    // ---------- Mua vé nhanh: Phim -> Rạp -> Ngày -> Suất ----------
+    (function () {
+        var qbMovie = document.getElementById('qb-movie');
+        var qbCinema = document.getElementById('qb-cinema');
+        var qbDate = document.getElementById('qb-date');
+        var qbShowtime = document.getElementById('qb-showtime');
+        var qbBtn = document.getElementById('qb-btn-submit');
+        if (!qbMovie || !qbBtn) return; // khách chưa đăng nhập: API yêu cầu đăng nhập
+
+        function reset(el, text) { el.innerHTML = '<option value="">' + text + '</option>'; el.disabled = true; }
+        function fill(el, rows, val, label) {
+            rows.forEach(function (r) {
+                var o = document.createElement('option'); o.value = r[val]; o.textContent = r[label]; el.appendChild(o);
+            });
+            el.disabled = rows.length === 0;
+            if (!rows.length) el.options[0].textContent = 'Không có lựa chọn';
         }
 
-        function loadTabMovies(status, element) {
-            // UI Update
-            document.querySelectorAll('.custom-movie-tabs .nav-link').forEach(el => el.classList.remove('active'));
-            if (element) element.classList.add('active');
-            
-            const content = document.getElementById('ajaxTabContent');
-            if (!content) return;
-            content.innerHTML = '<div class="loading-spinner w-100"><div class="spinner-border text-danger"></div></div>';
+        fetch('/api/quick-booking/movies').then(apiJson).then(function (movies) {
+            if (movies) fill(qbMovie, movies, 'movieId', 'movieName');
+        }).catch(function () {});
 
-            fetch(`/api/movies/tab?status=${status}`)
-                .then(res => res.json())
-                .then(movies => {
-                    if(movies.length === 0) {
-                        content.innerHTML = '<div class="col-12 text-center text-muted py-5"><i class="bi bi-film fs-1"></i><p>Hệ thống đang cập nhật phim...</p></div>';
-                        return;
-                    }
-                    content.innerHTML = movies.map(m => `
-                        <div class="col">
-                            <div class="card border-0 movie-card shadow-sm h-100 position-relative">
-                                <img src="${m.poster || 'https://placehold.co/350x500'}" style="height: 380px; object-fit: cover;" class="card-img-top">
-                                <div class="card-body text-center p-3">
-                                    <h6 class="fw-bold text-dark text-truncate mb-1">${m.tenPhim}</h6>
-                                    <span class="text-muted small">${m.quocGia} | ${m.thoiLuong} phút | <span class="badge bg-secondary">${m.doTuoi}+</span></span>
-                                </div>
-                                <div class="card-hover-actions">
-                                    <a href="/movies/detail/${m.maPhim}" class="btn btn-outline-light fw-bold mb-2 w-75 rounded-pill">CHI TIẾT</a>
-                                    ${status === 'DangChieu' ? `<a href="/book/${m.maPhim}" class="btn btn-danger fw-bold w-75 rounded-pill">ĐẶT VÉ</a>` : ''}
-                                </div>
-                            </div>
-                        </div>
-                    `).join('');
-                });
-        }
-
-        // ==========================================
-        // LOGIC XỬ LÝ QUICK BOOKING (MUA VÉ NHANH)
-        // ==========================================
-        document.addEventListener('DOMContentLoaded', () => {
-            const qbMovie = document.getElementById('qb-movie');
-            const qbCinema = document.getElementById('qb-cinema');
-            const qbDate = document.getElementById('qb-date');
-            const qbShowtime = document.getElementById('qb-showtime');
-            const qbBtn = document.getElementById('qb-btn-submit');
-
-            if (!qbMovie || !qbCinema || !qbDate || !qbShowtime) return;
-
-            function resetSelect(element, defaultText) {
-                element.innerHTML = `<option value="">${defaultText}</option>`;
-                element.disabled = true;
-                element.classList.add('text-secondary');
-                element.classList.remove('text-dark');
-            }
-
-            function unlockSelect(element) {
-                element.disabled = false;
-                element.classList.remove('text-secondary');
-                element.classList.add('text-dark');
-            }
-
-            // BƯỚC 2: Load danh sách phim ban đầu từ REST API
-            fetch('/api/quick-booking/movies')
-                .then(res => res.json())
-                .then(movies => {
-                    movies.forEach(m => qbMovie.insertAdjacentHTML('beforeend', `<option value="${m.movieId}">${m.movieName}</option>`));
-                    unlockSelect(qbMovie);
-                })
-                .catch(err => console.error("Lỗi tải danh sách phim:", err));
-
-            // BƯỚC 3: Chọn Phim -> Load Rạp
-            qbMovie.addEventListener('change', function() {
-                resetSelect(qbCinema, 'Chọn Rạp');
-                resetSelect(qbDate, 'Chọn Ngày');
-                resetSelect(qbShowtime, 'Chọn Suất');
-                if(qbBtn) qbBtn.disabled = true;
-                
-                if(this.value) {
-                    this.classList.replace('text-secondary', 'text-dark');
-                    fetch(`/api/quick-booking/cinemas/${this.value}`)
-                        .then(res => res.json())
-                        .then(cinemas => {
-                            cinemas.forEach(c => qbCinema.insertAdjacentHTML('beforeend', `<option value="${c.cinemaId}">${c.cinemaName}</option>`));
-                            unlockSelect(qbCinema);
-                        });
-                } else {
-                    this.classList.replace('text-dark', 'text-secondary');
-                }
-            });
-
-            // BƯỚC 4: Chọn Rạp -> Load Ngày
-            qbCinema.addEventListener('change', function() {
-                resetSelect(qbDate, 'Chọn Ngày');
-                resetSelect(qbShowtime, 'Chọn Suất');
-                if(qbBtn) qbBtn.disabled = true;
-                
-                if(this.value) {
-                    this.classList.replace('text-secondary', 'text-dark');
-                    fetch(`/api/quick-booking/dates?movieId=${qbMovie.value}&cinemaId=${this.value}`)
-                        .then(res => res.json())
-                        .then(dates => {
-                            dates.forEach(d => qbDate.insertAdjacentHTML('beforeend', `<option value="${d.dateValue}">${d.displayDate}</option>`));
-                            unlockSelect(qbDate);
-                        });
-                } else {
-                    this.classList.replace('text-dark', 'text-secondary');
-                }
-            });
-
-            // BƯỚC 5: Chọn Ngày -> Load Suất
-            qbDate.addEventListener('change', function() {
-                resetSelect(qbShowtime, 'Chọn Suất');
-                if(qbBtn) qbBtn.disabled = true;
-                
-                if(this.value) {
-                    this.classList.replace('text-secondary', 'text-dark');
-                    fetch(`/api/quick-booking/showtimes?movieId=${qbMovie.value}&cinemaId=${qbCinema.value}&date=${this.value}`)
-                        .then(res => res.json())
-                        .then(times => {
-                            times.forEach(t => qbShowtime.insertAdjacentHTML('beforeend', `<option value="${t.showtimeId}">${t.timeDisplay}</option>`));
-                            unlockSelect(qbShowtime);
-                        });
-                } else {
-                    this.classList.replace('text-dark', 'text-secondary');
-                }
-            });
-
-            // BƯỚC 6: Chọn Suất -> Enable Nút
-            qbShowtime.addEventListener('change', function() {
-                if(this.value) {
-                    this.classList.replace('text-secondary', 'text-dark');
-                    if(qbBtn) qbBtn.disabled = false;
-                } else {
-                    this.classList.replace('text-dark', 'text-secondary');
-                    if(qbBtn) qbBtn.disabled = true;
-                }
+        qbMovie.addEventListener('change', function () {
+            reset(qbCinema, 'Chọn rạp'); reset(qbDate, 'Chọn ngày'); reset(qbShowtime, 'Chọn suất'); qbBtn.disabled = true;
+            if (!this.value) return;
+            fetch('/api/quick-booking/cinemas/' + encodeURIComponent(this.value)).then(apiJson).then(function (rows) {
+                if (rows) fill(qbCinema, rows, 'cinemaId', 'cinemaName');
             });
         });
-
-        // BƯỚC 7: Xử lý Chuyển hướng sang Giao diện chọn ghế
-        function submitQuickBooking() {
-            const qbShowtime = document.getElementById('qb-showtime');
-            if (qbShowtime && qbShowtime.value) window.location.href = `/book/showtime/${qbShowtime.value}`;
-        }
-    </script>
+        qbCinema.addEventListener('change', function () {
+            reset(qbDate, 'Chọn ngày'); reset(qbShowtime, 'Chọn suất'); qbBtn.disabled = true;
+            if (!this.value) return;
+            fetch('/api/quick-booking/dates?movieId=' + encodeURIComponent(qbMovie.value) + '&cinemaId=' + encodeURIComponent(this.value))
+                .then(apiJson).then(function (rows) { if (rows) fill(qbDate, rows, 'dateValue', 'displayDate'); });
+        });
+        qbDate.addEventListener('change', function () {
+            reset(qbShowtime, 'Chọn suất'); qbBtn.disabled = true;
+            if (!this.value) return;
+            fetch('/api/quick-booking/showtimes?movieId=' + encodeURIComponent(qbMovie.value) + '&cinemaId=' + encodeURIComponent(qbCinema.value) + '&date=' + encodeURIComponent(this.value))
+                .then(apiJson).then(function (rows) { if (rows) fill(qbShowtime, rows, 'showtimeId', 'timeDisplay'); });
+        });
+        qbShowtime.addEventListener('change', function () { qbBtn.disabled = !this.value; });
+        qbBtn.addEventListener('click', function () {
+            if (qbShowtime.value) window.location.href = '/book/showtime/' + encodeURIComponent(qbShowtime.value);
+        });
+    })();
+</script>
 </body>
 </html>

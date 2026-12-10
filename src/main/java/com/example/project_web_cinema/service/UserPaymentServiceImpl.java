@@ -2,6 +2,9 @@ package com.example.project_web_cinema.service;
 
 import com.example.project_web_cinema.dto.user.TicketHistoryDTO;
 import com.example.project_web_cinema.dto.BookingHistoryProjection;
+import com.example.project_web_cinema.dto.user.CheckoutDTO;
+import com.example.project_web_cinema.entity.account.Account;
+import com.example.project_web_cinema.repository.AccountRepository;
 import com.example.project_web_cinema.repository.TicketRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -20,36 +23,25 @@ public class UserPaymentServiceImpl implements UserPaymentService {
         private EntityManager entityManager;
 
         private final TicketRepository ticketRepository;
+        private final AccountRepository accountRepository;
+        private final BookingService bookingService;
+        private final CheckoutService checkoutService;
+        private final PaymentService paymentService;
+        private final com.example.project_web_cinema.util.TicketToken ticketToken;
 
         @Override
         @Transactional
-        public Integer processBooking(String email, Integer showtimeId, List<Integer> seatIds, Double totalPrice) {
-                // 1. Lấy MaTaiKhoan của người dùng hiện tại
-                Integer maTaiKhoan = (Integer) entityManager
-                                .createNativeQuery("SELECT MaTaiKhoan FROM TAIKHOAN WHERE Email = ?")
-                                .setParameter(1, email).getSingleResult();
+        public Integer processBooking(String email, Integer showtimeId, List<Integer> seatIds) {
+                Account account = accountRepository.findByEmail(email)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản!"));
 
-                // 2. Tạo hóa đơn ĐẶT VÉ
-                entityManager.createNativeQuery(
-                                "INSERT INTO DATVE (MaTaiKhoan, NgayDat, TongTien, TrangThai) VALUES (?, NOW(), ?, 'DaThanhToan')")
-                                .setParameter(1, maTaiKhoan).setParameter(2, totalPrice).executeUpdate();
+                // Kiểm tra ghế rồi tính tổng tiền từ DB, không nhận giá từ client
+                bookingService.validateSeats(showtimeId, seatIds);
+                CheckoutDTO data = checkoutService.getCheckoutData(showtimeId, seatIds);
+                Double total = data.getTotalPrice() != null ? data.getTotalPrice() : 0.0;
 
-                Integer maDatVe = ((Number) entityManager.createNativeQuery("SELECT LAST_INSERT_ID()")
-                                .getSingleResult())
-                                .intValue();
-
-                // 3. Gắn từng VÉ cho hóa đơn
-                for (Integer seatId : seatIds) {
-                        entityManager.createNativeQuery("INSERT INTO VE (MaDatVe, MaSuatChieu, MaGhe) VALUES (?, ?, ?)")
-                                        .setParameter(1, maDatVe).setParameter(2, showtimeId).setParameter(3, seatId)
-                                        .executeUpdate();
-                }
-
-                // 4. Ghi nhận giao dịch THANH TOÁN
-                entityManager.createNativeQuery(
-                                "INSERT INTO THANHTOAN (MaDatVe, SoTien, PhuongThuc, TrangThai, NgayThanhToan) VALUES (?, ?, 'TienMat', 'ThanhCong', NOW())")
-                                .setParameter(1, maDatVe).setParameter(2, totalPrice).executeUpdate();
-
+                Integer maDatVe = bookingService.createBooking(account, showtimeId, seatIds, total, null);
+                paymentService.createPayment(maDatVe, "TienMat", total);
                 return maDatVe;
         }
 
@@ -59,22 +51,69 @@ public class UserPaymentServiceImpl implements UserPaymentService {
                 List<TicketHistoryDTO> list = new ArrayList<>();
                 if (rawTickets != null) {
                         for (BookingHistoryProjection row : rawTickets) {
-                                TicketHistoryDTO dto = new TicketHistoryDTO();
-                                dto.setMaDatVe(row.getMaDatVe());
-                                dto.setTenPhim(row.getTenPhim());
-                                dto.setPoster(row.getPoster());
-                                dto.setNgayChieu(row.getNgayChieu());
-                                dto.setGioBatDau(row.getGioBatDau());
-                                dto.setTenPhong(row.getTenPhong());
-                                dto.setTenRap(row.getTenRap());
-                                dto.setNgayDat(row.getNgayDat());
-                                dto.setTongTien(row.getTongTien());
-                                dto.setTrangThai(row.getTrangThai());
-                                dto.setDanhSachGhe(row.getDanhSachGhe());
+                                TicketHistoryDTO dto = toDto(row);
                                 list.add(dto);
                         }
                 }
                 return list;
+        }
+
+
+        // Một dòng truy vấn chi tiết đơn -> DTO hiển thị (dùng chung cho lịch sử, trang thành công và soát vé)
+        private TicketHistoryDTO toDto(BookingHistoryProjection row) {
+                                TicketHistoryDTO dto = new TicketHistoryDTO();
+                                dto.setMaDatVe(row.getMaDatVe());
+                                dto.setNgayDat(row.getNgayDat());
+                                dto.setNgayDatIso(row.getNgayDatIso());
+                                dto.setTongTien(row.getTongTien());
+                                dto.setTrangThai(row.getTrangThai());
+                                dto.setGhiChu(row.getGhiChu());
+                                dto.setMaPhim(row.getMaPhim());
+                                dto.setTenPhim(row.getTenPhim());
+                                dto.setPoster(row.getPoster());
+                                dto.setThoiLuong(row.getThoiLuong());
+                                dto.setDoTuoi(row.getDoTuoi());
+                                dto.setTenRap(row.getTenRap());
+                                dto.setDiaChiRap(row.getDiaChiRap());
+                                dto.setTenPhong(row.getTenPhong());
+                                dto.setGioBatDau(row.getGioBatDau());
+                                dto.setNgayChieu(row.getNgayChieu());
+                                dto.setSuatChieuIso(row.getSuatChieuIso());
+                                dto.setDanhSachGhe(row.getDanhSachGhe());
+                                dto.setSoVe(row.getSoVe());
+                                dto.setTenKhuyenMai(row.getTenKhuyenMai());
+                                dto.setPhanTramGiam(row.getPhanTramGiam());
+                                dto.setMaThanhToan(row.getMaThanhToan());
+                                dto.setPhuongThuc(row.getPhuongThuc());
+                                dto.setTrangThaiThanhToan(row.getTrangThaiThanhToan());
+                                dto.setNgayThanhToan(row.getNgayThanhToan());
+                                // Đơn đã hoàn tiền: VE đã bị xóa, ghế còn ghi trong ghi chú "Ghế: A1, A2 (suất #N)"
+                                if ((dto.getDanhSachGhe() == null || dto.getDanhSachGhe().isBlank()) && dto.getGhiChu() != null) {
+                                        java.util.regex.Matcher m = java.util.regex.Pattern
+                                                        .compile("Ghế: ([^(;]+?)(?: \\(suất #\\d+\\))?(?:;|$)")
+                                                        .matcher(dto.getGhiChu());
+                                        String seats = null;
+                                        while (m.find()) seats = m.group(1).trim();
+                                        if (seats != null && !seats.isEmpty()) {
+                                                dto.setDanhSachGhe(seats);
+                                                dto.setSoVe(seats.split(",\\s*").length);
+                                        }
+                                }
+                                dto.setNgayCheckIn(row.getNgayCheckIn());
+                                // Đơn đã hủy không có QR: vé không còn hiệu lực
+                                if (!"Huy".equals(dto.getTrangThai())) {
+                                        dto.setQrToken(ticketToken.sign(dto.getMaDatVe()));
+                                        dto.setQrUrl(ticketToken.verifyUrl(dto.getMaDatVe()));
+                                }
+                                return dto;
+        }
+
+        @Override
+        public java.util.Optional<TicketHistoryDTO> getOwnBooking(Integer orderId, String email) {
+                if (orderId == null || email == null) return java.util.Optional.empty();
+                return ticketRepository.findBookingDetailById(orderId)
+                                .filter(r -> email.equalsIgnoreCase(r.getEmail()))
+                                .map(this::toDto);
         }
 
         @Override

@@ -1,197 +1,147 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Khuyến Mãi - Cinema All Star</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
-    <style>
-        /* Làm đẹp Card Khuyến Mãi */
-        .promo-card {
-            border-radius: 16px !important;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            background: #fff;
-            border: 1px solid rgba(0,0,0,0.05) !important;
-        }
-        .promo-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1) !important;
-        }
-        .promo-img-wrapper {
-            overflow: hidden;
-            border-top-left-radius: 16px;
-            border-top-right-radius: 16px;
-        }
-        .custom-promo-img {
-            height: 180px;
-            width: 100%;
-            object-fit: cover;
-            transition: transform 0.5s ease;
-        }
-        .promo-card:hover .custom-promo-img {
-            transform: scale(1.08);
-        }
-        .promo-badge {
-            background: linear-gradient(45deg, #ff416c, #ff4b2b);
-            box-shadow: 0 4px 10px rgba(255, 65, 108, 0.3);
-        }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
-<body class="bg-light d-flex flex-column min-vh-100">
-    
-    <!-- Nhúng Header Chuẩn -->
-    <div th:replace="~{user/home :: nav}"></div>
+<body class="site">
 
-    <!-- NỘI DUNG CHÍNH: KHUYẾN MÃI -->
-    <div class="container py-5 flex-grow-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="fw-bold m-0 border-start border-warning border-4 ps-3 text-dark">Chương Trình Khuyến Mãi</h2>            
-        </div>
+<header th:replace="~{user/fragments/site :: nav('promotions')}"></header>
 
-        <div class="row mb-4">
-            <div class="col-md-6 offset-md-3">
-                <div class="input-group shadow-sm rounded-pill overflow-hidden border bg-white">
-                    <span class="input-group-text bg-white border-0 text-warning px-3"><i class="bi bi-search"></i></span>
-                    <input type="text" id="promoSearchInput" class="form-control border-0 shadow-none px-2 py-2" placeholder="Tìm kiếm khuyến mãi (vd: giảm giá, hssv...)">
+<main id="main">
+    <section class="s-pagehead">
+        <div class="s-wrap">
+            <nav class="s-crumbs" aria-label="Vị trí"><a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span><span>Khuyến mãi</span></nav>
+            <div class="s-pagehead__row">
+                <div>
+                    <h1 class="s-display s-h2">Khuyến mãi</h1>
+                    <p class="s-lede">Ưu đãi giảm giá vé, xếp theo trạng thái hôm nay. Ưu đãi được chọn ở bước thanh toán khi đặt vé.</p>
                 </div>
+                <label class="s-field" style="width: min(100%, 320px)" th:unless="${#lists.isEmpty(khuyenMai)}">
+                    <span class="s-small s-muted">Tìm ưu đãi</span>
+                    <input class="s-input" type="search" id="promoSearch" placeholder="Tên chương trình">
+                </label>
             </div>
         </div>
+    </section>
 
-        <div class="row">
-            <th:block th:if="${khuyenMai != null and !#lists.isEmpty(khuyenMai)}">
-                <div class="col-md-3 mb-4 promo-item-container" th:each="promo : ${khuyenMai}">
-                    <div class="card shadow-sm h-100 promo-card">
-                        <div class="position-relative promo-img-wrapper">
-                            <img th:src="${promo.poster != null and promo.poster != ''} ? ${promo.poster} : 'https://placehold.co/600x400?text=Cinema+All+Star'"
-                                 class="custom-promo-img" alt="Khuyến mãi">
-                            <!-- Nhãn giảm giá nổi bật đè lên ảnh -->
-                            <div class="position-absolute top-0 end-0 m-2" th:if="${promo.phanTramGiam != null}">
-                                <span class="badge promo-badge fs-6 px-3 py-2 rounded-pill" 
-                                      th:text="${'GIẢM ' + #numbers.formatDecimal(promo.phanTramGiam, 1, 0) + '%'}">-10%</span>
-                            </div>
-                        </div>
-                        <div class="card-body text-center p-4">
-                            <h6 class="fw-bold text-dark mb-2 promo-title" th:text="${promo.tenKhuyenMai}">Tiêu đề khuyến mãi</h6>
-                            <p class="text-muted small mb-0"><i class="bi bi-tag-fill text-warning me-1"></i>Ưu đãi độc quyền</p>
-                            <a th:href="@{'/checkout?promoId=' + ${promo.maKhuyenMai}}" class="btn btn-danger btn-sm mt-3 w-100 fw-bold rounded-pill shadow-sm">SỬ DỤNG KHUYẾN MÃI NÀY</a>
-                        </div>
-                    </div>
-                </div>
-            </th:block>
-            <div class="col-12 text-center py-5 text-muted bg-white rounded shadow-sm" th:if="${khuyenMai == null or #lists.isEmpty(khuyenMai)}">
-                <i class="bi bi-gift fs-1 text-secondary mb-3 d-block"></i>
-                <h5 class="fw-medium mb-0">Chưa có chương trình khuyến mãi nào đang diễn ra!</h5>
-                <p class="mt-2 text-muted">Vui lòng quay lại sau để không bỏ lỡ ưu đãi nhé.</p>
-            </div>
-        </div>
-        
-        <!-- Phân trang Khuyến Mãi -->
-        <div class="d-flex justify-content-center mt-4">
-            <nav aria-label="Page navigation">
-                <ul class="pagination pagination-sm shadow-sm" id="paginationControls">
-                    <!-- Nút chuyển trang sẽ được tạo bằng JavaScript -->
+    <!-- ===== Băng chiến dịch: ưu đãi giảm nhiều nhất đang chạy ===== -->
+    <section class="s-campaign" th:if="${noiBat != null}" aria-labelledby="campTitle" th:with="p=${noiBat}">
+        <div class="s-wrap s-campaign__inner">
+            <p class="s-campaign__pct" aria-hidden="true"><span th:text="${#numbers.formatDecimal(p.phanTramGiam, 1, 0)}">30</span><small>%</small></p>
+            <div class="s-campaign__text">
+                <p class="s-campaign__kicker">Ưu đãi lớn nhất đang áp dụng</p>
+                <h2 class="s-campaign__title" id="campTitle" th:text="${p.tenKhuyenMai}">Tên ưu đãi</h2>
+                <p class="s-campaign__off" th:text="'Giảm ' + ${#numbers.formatDecimal(p.phanTramGiam, 1, 0)} + '% tiền vé'">Giảm 30% tiền vé</p>
+                <ul class="s-campaign__terms">
+                    <li th:if="${p.ngayKetThuc != null}" th:text="'Đến hết ' + ${#temporals.format(p.ngayKetThuc, 'dd/MM/yyyy')}">Đến hết</li>
+                    <li th:switch="${p.loaiTaiKhoanToiThieu != null} ? ${p.loaiTaiKhoanToiThieu.name()} : 'Thuong'">
+                        <span th:case="'VIP'">Thành viên VIP trở lên</span>
+                        <span th:case="'VIP_Pro'">Thành viên VIP Pro</span>
+                        <span th:case="*">Mọi hạng thành viên</span>
+                    </li>
+                    <li th:if="${p.soLuong != null}" th:text="'Còn ' + ${p.soLuong} + ' lượt'">Còn lượt</li>
                 </ul>
-            </nav>
+                <p class="s-campaign__desc" th:if="${p.moTa != null and p.moTa != ''}" th:text="${p.moTa}">Mô tả</p>
+                <a class="s-btn s-btn--paper s-btn--lg" th:href="@{/movies/showing}"><i class="bi bi-ticket-perforated" aria-hidden="true"></i>Chọn phim để dùng ưu đãi</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cách dùng ưu đãi: đúng theo luồng thanh toán hiện có -->
+    <section class="s-section s-section--tight" aria-labelledby="howTitle">
+        <div class="s-wrap s-split">
+            <div>
+                <h2 class="s-head__title" id="howTitle">Cách dùng ưu đãi</h2>
+                <p class="s-head__sub">Ưu đãi giảm theo phần trăm trên tiền vé, mỗi đơn dùng một ưu đãi.</p>
+            </div>
+            <ol class="s-facts" style="grid-template-columns: max-content minmax(0,1fr); list-style: none; padding: 0; margin: 0; gap: var(--s-space-4) var(--s-space-5)">
+                <li style="display: contents"><span class="s-calendar__day" aria-hidden="true">1</span><span>Chọn phim, suất chiếu và ghế như bình thường.</span></li>
+                <li style="display: contents"><span class="s-calendar__day" aria-hidden="true">2</span><span>Ở bước thanh toán, chọn ưu đãi trong danh sách rồi bấm áp dụng. Ưu đãi chưa tới hạng thành viên của bạn hoặc đã hết lượt sẽ bị từ chối.</span></li>
+                <li style="display: contents"><span class="s-calendar__day" aria-hidden="true">3</span><span>Có mã ưu đãi riêng? Nhập vào ô mã khuyến mãi ở cùng bước đó.</span></li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="s-section" aria-labelledby="liveTitle" th:unless="${noiBat != null and #lists.isEmpty(dangApDung)}">
+        <div class="s-wrap">
+            <div class="s-head">
+                <div>
+                    <h2 class="s-head__title" id="liveTitle" th:text="${noiBat != null and !#lists.isEmpty(dangApDung)} ? 'Ưu đãi khác đang áp dụng' : 'Đang áp dụng'">Đang áp dụng</h2>
+                    <p class="s-head__sub" th:text="(${#lists.size(dangApDung)} + (${noiBat != null} ? 1 : 0)) + ' chương trình dùng được hôm nay'"></p>
+                </div>
+                <a class="s-btn s-btn--primary" th:href="@{/movies/showing}" th:unless="${#lists.isEmpty(dangApDung)}">Chọn phim để đặt vé</a>
+            </div>
+            <div class="s-offers" th:unless="${#lists.isEmpty(dangApDung)}">
+                <th:block th:each="p : ${dangApDung}"><article th:replace="~{user/fragments/site :: ticket(${p}, 'live')}"></article></th:block>
+            </div>
+            <div class="s-empty" th:if="${#lists.isEmpty(dangApDung) and noiBat == null}">
+                <i class="bi bi-ticket-detailed" aria-hidden="true"></i>
+                <strong>Hiện chưa có ưu đãi còn hạn</strong>
+                <span>Chương trình mới sẽ xuất hiện tại đây ngay khi bắt đầu.</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="s-section" aria-labelledby="soonTitle" th:unless="${#lists.isEmpty(sapDienRa)}">
+        <div class="s-wrap">
+            <div class="s-head"><h2 class="s-head__title" id="soonTitle">Sắp diễn ra</h2></div>
+            <div class="s-offers">
+                <th:block th:each="p : ${sapDienRa}"><article th:replace="~{user/fragments/site :: ticket(${p}, 'soon')}"></article></th:block>
+            </div>
+        </div>
+    </section>
+
+    <section class="s-section" aria-labelledby="overTitle" th:unless="${#lists.isEmpty(daKetThuc)}">
+        <div class="s-wrap">
+            <div class="s-head">
+                <div>
+                    <h2 class="s-head__title" id="overTitle">Đã kết thúc</h2>
+                    <p class="s-head__sub">Không còn dùng được, giữ lại để bạn tham khảo.</p>
+                </div>
+            </div>
+            <div class="s-offers">
+                <th:block th:each="p : ${daKetThuc}"><article th:replace="~{user/fragments/site :: ticket(${p}, 'over')}"></article></th:block>
+            </div>
+        </div>
+    </section>
+
+    <div class="s-wrap">
+        <div class="s-empty" id="noMatch" hidden style="margin-top: var(--s-space-7)">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <strong>Không tìm thấy ưu đãi</strong>
+            <span>Thử từ khóa khác, có thể gõ không dấu.</span>
         </div>
     </div>
+</main>
 
-    <!-- Footer -->
-    <footer class="bg-dark text-light mt-auto py-4">
-        <div class="container text-center">
-            <p class="mb-0">Cinema All Star - Hệ thống rạp chiếu phim hàng đầu &copy; 2026</p>
-        </div>
-    </footer>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <!-- Load Script cho Mega Menu -->
-    <script th:replace="~{user/home :: megaMenuScript}"></script>
-
-    <!-- Script Xử lý Tìm kiếm Động (Real-time Search) -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const searchInput = document.getElementById('promoSearchInput');
-            const promoCards = Array.from(document.querySelectorAll('.promo-item-container'));
-            const paginationControls = document.getElementById('paginationControls');
-            const itemsPerPage = 8;
-            let currentPage = 1;
-            let filteredCards = [...promoCards];
-
-            // Hàm loại bỏ dấu tiếng Việt (VD: "Khuyến mãi" -> "khuyen mai")
-            function removeAccents(str) {
-                return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-            }
-
-            // Hàm lấy chữ cái đầu của mỗi từ tạo thành chữ viết tắt (VD: "khuyen mai" -> "km")
-            function getAbbreviation(str) {
-                return str.trim().split(/\s+/).map(word => word.charAt(0)).join('').toLowerCase();
-            }
-
-            function renderCards() {
-                // Ẩn tất cả các card trước
-                promoCards.forEach(card => card.style.display = 'none');
-                
-                // Tính toán vị trí cắt mảng và hiển thị
-                if (filteredCards.length > 0) {
-                    const startIndex = (currentPage - 1) * itemsPerPage;
-                    const endIndex = startIndex + itemsPerPage;
-                    
-                    filteredCards.slice(startIndex, endIndex).forEach(card => card.style.display = '');
-                }
-                
-                renderPagination();
-            }
-
-            function renderPagination() {
-                paginationControls.innerHTML = '';
-                const totalPages = Math.ceil(filteredCards.length / itemsPerPage);
-                
-                if (totalPages <= 1) return; // Nếu ít hơn 8 bài thì không hiện nút trang
-
-                // Nút Previous
-                const prevLi = document.createElement('li');
-                prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
-                prevLi.innerHTML = `<a class="page-link text-warning fw-bold" href="#" aria-label="Previous">&laquo;</a>`;
-                prevLi.onclick = (e) => { e.preventDefault(); if (currentPage > 1) { currentPage--; renderCards(); } };
-                paginationControls.appendChild(prevLi);
-
-                // Các nút số trang (1, 2, 3...)
-                for (let i = 1; i <= totalPages; i++) {
-                    const li = document.createElement('li');
-                    li.className = `page-item ${currentPage === i ? 'active' : ''}`;
-                    li.innerHTML = `<a class="page-link ${currentPage === i ? 'bg-warning border-warning text-dark' : 'text-dark'}" href="#">${i}</a>`;
-                    li.onclick = (e) => { e.preventDefault(); currentPage = i; renderCards(); };
-                    paginationControls.appendChild(li);
-                }
-
-                // Nút Next
-                const nextLi = document.createElement('li');
-                nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
-                nextLi.innerHTML = `<a class="page-link text-warning fw-bold" href="#" aria-label="Next">&raquo;</a>`;
-                nextLi.onclick = (e) => { e.preventDefault(); if (currentPage < totalPages) { currentPage++; renderCards(); } };
-                paginationControls.appendChild(nextLi);
-            }
-
-            if (searchInput) {
-                searchInput.addEventListener('input', function(e) {
-                const searchTerm = removeAccents(e.target.value.trim());
-
-                    filteredCards = promoCards.filter(card => {
-                        const titleElement = card.querySelector('.promo-title');
-                        if (!titleElement) return false;
-                        const normalizedTitle = removeAccents(titleElement.textContent);
-                        const abbreviation = getAbbreviation(normalizedTitle);
-                        return normalizedTitle.includes(searchTerm) || abbreviation.includes(searchTerm);
-                    });
-                    
-                    currentPage = 1; // Nhập tìm kiếm thì quay về trang 1
-                    renderCards();
-                });
-            }
-
-            renderCards(); // Hiển thị lần đầu tiên tải trang
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+<script>
+(function () {
+    var input = document.getElementById('promoSearch');
+    if (!input) return;
+    var tickets = Array.prototype.slice.call(document.querySelectorAll('.s-ticket'));
+    function norm(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); }
+    function initials(s) { return norm(s).trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join(''); }
+    input.addEventListener('input', function () {
+        var q = norm(input.value.trim()), shown = 0;
+        tickets.forEach(function (t) {
+            var name = t.dataset.search || '';
+            var ok = !q || norm(name).indexOf(q) > -1 || initials(name).indexOf(q) > -1;
+            t.hidden = !ok; if (ok) shown++;
         });
-    </script>
+        document.querySelectorAll('.s-offers').forEach(function (g) {
+            var sec = g.closest('.s-section');
+            var any = Array.prototype.some.call(g.children, function (c) { return !c.hidden; });
+            if (sec) sec.hidden = q && !any;
+        });
+        document.getElementById('noMatch').hidden = shown > 0;
+    });
+})();
+</script>
 </body>
 </html>

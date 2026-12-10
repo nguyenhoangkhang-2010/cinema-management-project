@@ -1,136 +1,194 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chọn Ghế - Cinema All Star</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
-    <style>
-        body { background-color: #f1f5f9; }
-        .screen-curve {
-            width: 100%; height: 50px; background: #d1d5db; border-radius: 50% / 100% 100% 0 0;
-            box-shadow: 0 15px 20px rgba(0,0,0,0.05); margin-bottom: 50px; text-align: center;
-            line-height: 50px; color: #64748b; font-weight: bold; letter-spacing: 5px;
-        }
-        .seat-map-container { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .seat-grid { display: flex; flex-wrap: wrap; justify-content: center; max-width: 600px; gap: 8px; }
-        .seat {
-            width: 42px; height: 42px; border-radius: 8px; display: inline-flex;
-            align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold;
-            cursor: pointer; transition: all 0.2s; border: 2px solid transparent;
-        }
-        .seat.available { background-color: #f1f5f9; color: #475569; border-color: #cbd5e1; }
-        .seat.available:hover { background-color: #e2e8f0; border-color: #94a3b8; transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .seat.selected { background-color: #f59e0b; color: white; border-color: #d97706; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); transform: scale(1.08); }
-        .seat.booked { background-color: #334155; color: #64748b; cursor: not-allowed; opacity: 0.95; border-color: #1e293b; }
-        .seat.vip { background-color: #fef3c7; color: #b45309; border-color: #fcd34d; }
-        .seat.vip.selected { background-color: #f59e0b; color: white; border-color: #d97706; }
-        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: #475569; }
-        .legend-box { width: 20px; height: 20px; border-radius: 4px; }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
-<body>
-    <div th:replace="~{user/home :: nav}"></div>
+<body class="site">
+<header th:replace="~{user/fragments/site :: nav('')}"></header>
 
-    <div class="container py-5">
-        <div class="row g-4">
-            <!-- Khu vực sơ đồ ghế -->
-            <div class="col-lg-8">
-                <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 h-100">
-                    <div class="screen-curve">MÀN HÌNH CHÍNH</div>
-                    
-                    <div class="seat-map-container mb-5">
-                        <div class="seat-grid" id="seat-map">
-                            <p th:if="${#lists.isEmpty(data.seats)}" class="text-danger fw-bold w-100 text-center"><i class="bi bi-exclamation-triangle-fill me-2"></i>Phòng chiếu này chưa được thiết lập sơ đồ ghế thực tế trong cơ sở dữ liệu.</p>
-                            <th:block th:each="seat : ${data.seats}">
-                                <div class="seat" 
-                                     th:classappend="${seat.daDat ? 'booked' : (seat.loaiGhe == 'VIP' ? 'vip available' : 'available')}"
-                                     th:data-id="${seat.maGhe}"
-                                     th:data-price="${data.basePrice + seat.phuThu}"
-                                     th:data-name="${seat.soGhe}"
-                                     th:title="${seat.loaiGhe} + ' - ' + ${#numbers.formatDecimal(data.basePrice + seat.phuThu, 0, 'COMMA', 0, 'POINT')} + ' đ'"
-                                     th:onclick="${!seat.daDat} ? 'toggleSeat(this)' : ''"
-                                     th:text="${seat.soGhe}">
-                                </div>
-                            </th:block>
-                        </div>
+<main id="main" class="s-buy">
+    <div class="s-wrap">
+        <div class="s-buy__top">
+            <nav class="s-crumbs" aria-label="Vị trí"><a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span><span th:text="${data.movieName}">Phim</span><span aria-hidden="true">/</span><span>Chọn ghế</span></nav>
+            <ol th:replace="~{user/fragments/site :: journey(2)}"></ol>
+        </div>
+
+        <div class="s-alert" th:if="${error}" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span th:text="${error}">Lỗi</span></div>
+
+        <div class="s-buy__grid">
+            <!-- ===== Sơ đồ phòng chiếu ===== -->
+            <section class="s-hall" aria-labelledby="hallTitle">
+                <div class="s-hall__head">
+                    <h1 class="s-hall__title" id="hallTitle">Chọn ghế</h1>
+                    <p class="s-muted" th:text="${data.cinemaName} + ', ' + ${data.roomName}">Rạp, phòng</p>
+                </div>
+
+                <div class="s-hall__stage">
+                    <div class="s-screen" aria-hidden="true"></div>
+                    <p class="s-screen__label">Màn hình</p>
+
+                    <div class="s-empty" th:if="${#lists.isEmpty(data.seats)}">
+                        <i class="bi bi-grid-3x3" aria-hidden="true"></i>
+                        <strong>Phòng này chưa có sơ đồ ghế</strong>
+                        <span>Chọn suất khác của phim hoặc liên hệ rạp để đặt vé.</span>
+                        <a class="s-btn s-btn--ghost" th:href="@{/}">Về trang chủ</a>
                     </div>
 
-                    <div class="d-flex justify-content-center gap-4 flex-wrap border-top pt-4 mt-auto">
-                        <div class="legend-item"><div class="legend-box available border"></div> Ghế thường</div>
-                        <div class="legend-item"><div class="legend-box vip border border-warning"></div> Ghế VIP</div>
-                        <div class="legend-item"><div class="legend-box bg-danger"></div> Đang chọn</div>
-                        <div class="legend-item"><div class="legend-box booked"></div> Đã đặt</div>
+                    <!-- Ghế được hiển thị theo thứ tự trả về; script gom lại theo hàng (A, B, C...) -->
+                    <div class="s-seatmap" id="seat-map" role="group" aria-label="Sơ đồ ghế, chọn tối đa 8 ghế" th:unless="${#lists.isEmpty(data.seats)}">
+                        <th:block th:each="seat : ${data.seats}">
+                            <button type="button" class="s-seat"
+                                    th:classappend="${seat.daDat} ? 'is-taken' : (${seat.loaiGhe == 'VIP'} ? 'is-vip' : '')"
+                                    th:disabled="${seat.daDat}"
+                                    th:attr="data-id=${seat.maGhe}, data-price=${data.basePrice + seat.phuThu}, data-name=${seat.soGhe}, data-type=${seat.loaiGhe},
+                                             aria-label=${seat.daDat} ? ('Ghế ' + ${seat.soGhe} + ', đã có người đặt') : ('Ghế ' + ${seat.soGhe} + ', ' + ${seat.loaiGhe} + ', ' + ${#numbers.formatDecimal(data.basePrice + seat.phuThu, 0, 'POINT', 0, 'COMMA')} + ' đồng')"
+                                    th:aria-pressed="${seat.daDat} ? null : 'false'"
+                                    th:text="${seat.soGhe}">A1</button>
+                        </th:block>
                     </div>
                 </div>
-            </div>
 
-            <!-- Khu vực thông tin thanh toán -->
-            <div class="col-lg-4">
-                <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 20px;">
-                    <div class="d-flex gap-3 mb-4">
-                        <img th:src="${data.poster}" class="rounded shadow-sm" style="width: 80px; height: 120px; object-fit: cover;">
-                        <div>
-                            <h5 class="fw-bold text-dark mb-1" th:text="${data.movieName}">Tên Phim</h5>
-                            <p class="text-muted small mb-1"><i class="bi bi-shop-window me-1"></i><span th:text="${data.cinemaName} + ' | ' + ${data.roomName}"></span></p>
-                            <p class="text-danger fw-bold small m-0"><i class="bi bi-clock me-1"></i><span th:text="${data.showTime}"></span> - <span th:text="${data.showDate}"></span></p>
-                        </div>
+                <ul class="s-legend" aria-label="Chú thích">
+                    <li><span class="s-seat s-seat--key" aria-hidden="true"></span>Ghế thường</li>
+                    <li><span class="s-seat s-seat--key is-vip" aria-hidden="true"></span>Ghế VIP</li>
+                    <li><span class="s-seat s-seat--key is-picked" aria-hidden="true"></span>Đang chọn</li>
+                    <li><span class="s-seat s-seat--key is-taken" aria-hidden="true"></span>Đã có người đặt</li>
+                </ul>
+            </section>
+
+            <!-- ===== Tóm tắt đơn ===== -->
+            <aside class="s-order" aria-labelledby="orderTitle">
+                <div class="s-order__film">
+                    <img th:if="${data.poster != null and data.poster != ''}" th:src="${data.poster}" alt="" class="s-order__poster">
+                    <div>
+                        <h2 class="s-order__title" id="orderTitle" th:text="${data.movieName}">Tên phim</h2>
+                        <dl class="s-order__facts">
+                            <div><dt>Suất</dt><dd th:text="${data.showTime} + ', ' + ${data.showDate}">19:00, 01/01</dd></div>
+                            <div><dt>Rạp</dt><dd th:text="${data.cinemaName}">Rạp</dd></div>
+                            <div><dt>Phòng</dt><dd th:text="${data.roomName}">Phòng</dd></div>
+                        </dl>
                     </div>
-
-                    <div class="bg-light rounded-3 p-3 mb-4 border">
-                        <p class="text-muted fw-bold small mb-2">Ghế đang chọn:</p>
-                        <div id="selected-seats-list" class="fw-bold text-dark fs-5" style="min-height: 30px;">...</div>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-end mb-4 border-top pt-3">
-                        <span class="text-muted fw-bold">Tạm tính:</span>
-                        <span class="fs-3 fw-black text-danger" id="total-price">0 đ</span>
-                    </div>
-
-                    <form th:action="@{/checkout/{id}(id=${data.showtimeId})}" method="get" id="checkout-form" onsubmit="return validateSelection()">
-                        <div id="hidden-inputs"></div>
-                        <button type="submit" class="btn btn-danger w-100 py-3 fw-bold fs-6 rounded-3 shadow" id="btn-continue" disabled>
-                            Tiếp Tục Thanh Toán <i class="bi bi-arrow-right-circle ms-2"></i>
-                        </button>
-                    </form>
                 </div>
-            </div>
+
+                <div class="s-order__seats">
+                    <p class="s-order__label">Ghế đang chọn <span id="seat-count">(0/8)</span></p>
+                    <ul class="s-seatchips" id="selected-seats-list" aria-live="polite"></ul>
+                    <p class="s-muted" id="seat-empty">Chạm vào ghế trống trên sơ đồ để chọn.</p>
+                    <p class="s-order__warn" id="seat-limit" role="status" hidden>Mỗi lần đặt tối đa 8 ghế.</p>
+                </div>
+
+                <div class="s-order__total">
+                    <span>Tạm tính</span>
+                    <strong id="total-price">0 đ</strong>
+                </div>
+
+                <form th:action="@{/checkout/{id}(id=${data.showtimeId})}" method="get" id="checkout-form" onsubmit="return validateSelection()">
+                    <div id="hidden-inputs"></div>
+                    <button type="submit" class="s-btn s-btn--primary s-btn--lg s-order__go" id="btn-continue" disabled>Tiếp tục thanh toán</button>
+                </form>
+                <p class="s-order__note">Ghế chỉ được giữ khi bạn thanh toán xong.</p>
+            </aside>
         </div>
     </div>
 
-    <script>
-        let selectedSeats = [];
-        let totalPrice = 0;
+    <!-- Thanh đặt vé trên điện thoại -->
+    <div class="s-buybar" id="buybar" aria-hidden="true">
+        <div><span id="bar-seats">Chưa chọn ghế</span><strong id="bar-total">0 đ</strong></div>
+        <button type="submit" form="checkout-form" class="s-btn s-btn--primary" id="bar-continue" tabindex="-1" disabled>Tiếp tục</button>
+    </div>
+</main>
 
-        function toggleSeat(element) {
-            const seatId = element.getAttribute('data-id');
-            const seatName = element.getAttribute('data-name');
-            const seatPrice = parseFloat(element.getAttribute('data-price'));
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+<script>
+    var selectedSeats = [];
+    var totalPrice = 0;
+    var MAX_SEATS = 8;
+    var fmt = new Intl.NumberFormat('vi-VN');
 
-            if (element.classList.contains('selected')) {
-                element.classList.remove('selected');
-                selectedSeats = selectedSeats.filter(s => s.id !== seatId);
-                totalPrice -= seatPrice;
-            } else {
-                if (selectedSeats.length >= 8) { 
-                    Swal.fire({ icon: 'warning', title: 'Giới hạn', text: 'Chỉ có thể chọn tối đa 8 ghế trong một lần đặt!', confirmButtonColor: '#dc2626' }); 
-                    return; 
-                }
-                element.classList.add('selected');
-                selectedSeats.push({ id: seatId, name: seatName });
-                totalPrice += seatPrice;
-            }
-            
-            document.getElementById('selected-seats-list').innerText = selectedSeats.map(s => s.name).join(', ') || '...';
-            document.getElementById('total-price').innerText = new Intl.NumberFormat('vi-VN').format(totalPrice) + ' đ';
-            document.getElementById('hidden-inputs').innerHTML = selectedSeats.map(s => `<input type="hidden" name="seats" value="${s.id}">`).join('');
-            document.getElementById('btn-continue').disabled = selectedSeats.length === 0;
+    // Gom ghế thành từng hàng theo chữ cái đầu (A1, A2... → hàng A)
+    (function groupRows() {
+        var map = document.getElementById('seat-map');
+        if (!map) return;
+        var seats = Array.prototype.slice.call(map.querySelectorAll('.s-seat'));
+        var rows = {}, order = [];
+        seats.forEach(function (s) {
+            var m = /^([A-Za-z]+)/.exec(s.dataset.name || '');
+            var key = m ? m[1].toUpperCase() : '';
+            if (!(key in rows)) { rows[key] = []; order.push(key); }
+            rows[key].push(s);
+        });
+        if (order.length < 2 && order[0] === '') return;
+        order.sort();
+        map.innerHTML = '';
+        map.classList.add('is-rows');
+        order.forEach(function (key) {
+            var row = document.createElement('div');
+            row.className = 's-seatrow';
+            var l = document.createElement('span'); l.className = 's-seatrow__label'; l.textContent = key; l.setAttribute('aria-hidden', 'true');
+            var r = l.cloneNode(true);
+            var seatsWrap = document.createElement('div'); seatsWrap.className = 's-seatrow__seats';
+            rows[key].sort(function (a, b) {
+                return (parseInt(a.dataset.name.replace(/\D/g, ''), 10) || 0) - (parseInt(b.dataset.name.replace(/\D/g, ''), 10) || 0);
+            }).forEach(function (s) { seatsWrap.appendChild(s); });
+            row.appendChild(l); row.appendChild(seatsWrap); row.appendChild(r);
+            map.appendChild(row);
+        });
+    })();
+
+    document.getElementById('seat-map') && document.getElementById('seat-map').addEventListener('click', function (e) {
+        var b = e.target.closest('.s-seat');
+        if (b && !b.disabled) toggleSeat(b);
+    });
+
+    function toggleSeat(element) {
+        var seatId = element.getAttribute('data-id');
+        var seatPrice = parseFloat(element.getAttribute('data-price'));
+        var limit = document.getElementById('seat-limit');
+        limit.hidden = true;
+
+        if (element.classList.contains('is-picked')) {
+            element.classList.remove('is-picked');
+            element.setAttribute('aria-pressed', 'false');
+            selectedSeats = selectedSeats.filter(function (s) { return s.id !== seatId; });
+            totalPrice -= seatPrice;
+        } else {
+            if (selectedSeats.length >= MAX_SEATS) { limit.hidden = false; return; }
+            element.classList.add('is-picked');
+            element.setAttribute('aria-pressed', 'true');
+            selectedSeats.push({ id: seatId, name: element.getAttribute('data-name'), vip: element.classList.contains('is-vip'), price: seatPrice });
+            totalPrice += seatPrice;
         }
-        
-        function validateSelection() {
-            return selectedSeats.length > 0;
-        }
-    </script>
+        render();
+    }
+
+    function render() {
+        var list = document.getElementById('selected-seats-list');
+        list.innerHTML = '';
+        selectedSeats.forEach(function (s) {
+            var li = document.createElement('li');
+            li.className = 's-seatchip' + (s.vip ? ' is-vip' : '');
+            li.textContent = s.name;
+            list.appendChild(li);
+        });
+        var n = selectedSeats.length;
+        var total = fmt.format(totalPrice) + ' đ';
+        document.getElementById('seat-empty').hidden = n > 0;
+        document.getElementById('seat-count').textContent = '(' + n + '/' + MAX_SEATS + ')';
+        document.getElementById('total-price').textContent = total;
+        document.getElementById('hidden-inputs').innerHTML = selectedSeats.map(function (s) { return '<input type="hidden" name="seats" value="' + s.id + '">'; }).join('');
+        document.getElementById('btn-continue').disabled = n === 0;
+        document.getElementById('bar-continue').disabled = n === 0;
+        document.getElementById('bar-seats').textContent = n ? (n + ' ghế: ' + selectedSeats.map(function (s) { return s.name; }).join(', ')) : 'Chưa chọn ghế';
+        document.getElementById('bar-total').textContent = total;
+        document.getElementById('buybar').classList.toggle('is-on', n > 0);
+    }
+
+    function validateSelection() { return selectedSeats.length > 0; }
+</script>
 </body>
 </html>

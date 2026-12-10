@@ -20,9 +20,10 @@ public class AdminUserRoleController {
     @PostMapping("/change-role")
     public String changeRole(@RequestParam("email") String email,
             @RequestParam("role") String role,
-            RedirectAttributes redirectAttributes) {
+            RedirectAttributes redirectAttributes,
+            java.security.Principal principal) {
         try {
-            userService.changeUserRole(email, role);
+            userService.changeUserRole(email, role, principal != null ? principal.getName() : null);
             redirectAttributes.addFlashAttribute("success", "Đã cập nhật quyền thành công cho tài khoản: " + email);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Lỗi phân quyền: " + e.getMessage());

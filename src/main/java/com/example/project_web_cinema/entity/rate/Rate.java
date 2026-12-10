@@ -25,7 +25,8 @@ public class Rate {
     @Column(name = "BinhLuan")
     private String binhLuan;
 
-    @Column(name = "NgayDanhGia", insertable = false, updatable = false)
+    // Ghi ở server mỗi lần tạo hoặc sửa đánh giá
+    @Column(name = "NgayDanhGia")
     private java.time.LocalDateTime ngayDanhGia;
 
     @ManyToOne(fetch = FetchType.LAZY)

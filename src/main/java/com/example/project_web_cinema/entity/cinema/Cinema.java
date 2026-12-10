@@ -32,6 +32,10 @@ public class Cinema {
     @Column(name = "SoDienThoai", length = 15)
     private String soDienThoai;
 
+    // HoatDong | TamNgung. Rạp tạm ngưng không hiện cho khách và không nhận đặt vé.
+    @Column(name = "TrangThai", length = 20)
+    @Builder.Default
+    private String trangThai = "HoatDong";
     @OneToMany(mappedBy = "cinema", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Room> dsPhong;
 }

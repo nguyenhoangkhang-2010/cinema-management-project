@@ -39,6 +39,16 @@ public class AdminRoomService {
         }
         room.setTenPhong(dto.getTenPhong());
         room.setSoLuongGhe(dto.getSoLuongGhe());
+        String type = dto.getLoaiPhong() == null || dto.getLoaiPhong().isBlank() ? "2D" : dto.getLoaiPhong();
+        if (!java.util.List.of("2D", "3D", "IMAX", "4DX").contains(type)) {
+            throw new RuntimeException("Loại phòng không hợp lệ");
+        }
+        room.setLoaiPhong(type);
+        String status = dto.getTrangThai() == null || dto.getTrangThai().isBlank() ? "HoatDong" : dto.getTrangThai();
+        if (!status.equals("HoatDong") && !status.equals("TamNgung")) {
+            throw new RuntimeException("Trạng thái phòng không hợp lệ");
+        }
+        room.setTrangThai(status);
 
         if (dto.getMaRap() != null) {
             Cinema cinema = cinemaRepository.findById(dto.getMaRap())
@@ -81,6 +91,42 @@ public class AdminRoomService {
         }
     }
 
+    // ===== Quản lý ghế của phòng =====
+    @SuppressWarnings("unchecked")
+    public java.util.List<java.util.Map<String, Object>> getRoomSeats(Integer roomId) {
+        java.util.List<Object[]> rows = entityManager.createNativeQuery(
+                "SELECT g.MaGhe, g.SoGhe, lg.TenLoaiGhe, COALESCE(g.TrangThai,'HoatDong') FROM GHE g " +
+                        "JOIN LOAIGHE lg ON g.MaLoaiGhe = lg.MaLoaiGhe WHERE g.MaPhong = ?")
+                .setParameter(1, roomId).getResultList();
+        java.util.List<java.util.Map<String, Object>> out = new java.util.ArrayList<>();
+        for (Object[] r : rows) {
+            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("maGhe", r[0]);
+            m.put("soGhe", r[1]);
+            m.put("loaiGhe", r[2]);
+            m.put("trangThai", r[3]);
+            out.add(m);
+        }
+        return out;
+    }
+
+    // Đổi ghế giữa Hoạt động và Hỏng; trả về trạng thái mới
+    @Transactional
+    public String toggleSeat(Integer roomId, Integer seatId) {
+        Object cur;
+        try {
+            cur = entityManager.createNativeQuery(
+                    "SELECT COALESCE(TrangThai,'HoatDong') FROM GHE WHERE MaGhe = ? AND MaPhong = ?")
+                    .setParameter(1, seatId).setParameter(2, roomId).getSingleResult();
+        } catch (jakarta.persistence.NoResultException e) {
+            throw new RuntimeException("Ghế không thuộc phòng này");
+        }
+        String next = "Hong".equals(cur) ? "HoatDong" : "Hong";
+        entityManager.createNativeQuery("UPDATE GHE SET TrangThai = ? WHERE MaGhe = ?")
+                .setParameter(1, next).setParameter(2, seatId).executeUpdate();
+        return next;
+    }
+
     public void deleteRoom(Integer id) {
         roomRepository.deleteById(id);
     }
@@ -92,6 +138,11 @@ public class AdminRoomService {
                 .soLuongGhe(room.getSoLuongGhe())
                 .maRap(room.getCinema() != null ? room.getCinema().getMaRap() : null)
                 .tenRap(room.getCinema() != null ? room.getCinema().getTenRap() : "N/A")
+                .loaiPhong(room.getLoaiPhong() != null ? room.getLoaiPhong() : "2D")
+                .trangThai(room.getTrangThai() != null ? room.getTrangThai() : "HoatDong")
+                .soGheHong(((Number) entityManager.createNativeQuery(
+                        "SELECT COUNT(*) FROM GHE WHERE MaPhong = ? AND TrangThai = 'Hong'")
+                        .setParameter(1, room.getMaPhong()).getSingleResult()).longValue())
                 .build();
     }
 }

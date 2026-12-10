@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
+<body>
+    <!--/* Thanh đầu trang dùng chung cho mọi màn quản trị.
+           section: tên nhóm (có thể null), parentUrl/parentLabel: trang cha (có thể null),
+           title: tên màn, lead: mô tả một câu (có thể null). */-->
+    <header th:fragment="topbar(section, parentUrl, parentLabel, title, lead)" class="page-head">
+        <div class="page-head-text">
+            <nav class="crumbs" aria-label="Vị trí">
+                <ol>
+                    <li><a th:href="@{/admin/dashboard}">Quản trị</a></li>
+                    <li th:if="${section != null}"><span th:text="${section}">Nhóm</span></li>
+                    <li th:if="${parentUrl != null}"><a th:href="@{${parentUrl}}" th:text="${parentLabel}">Trang cha</a></li>
+                    <li aria-current="page"><span th:text="${title}">Trang</span></li>
+                </ol>
+            </nav>
+            <h1 th:text="${title}">Trang</h1>
+            <p th:if="${lead != null}" th:text="${lead}">Mô tả</p>
+        </div>
+
+        <details class="account-menu" sec:authorize="isAuthenticated()">
+            <summary aria-label="Tài khoản">
+                <span class="account-avatar" aria-hidden="true"><i class="bi bi-person"></i></span>
+                <span class="account-name" sec:authentication="name">admin</span>
+                <i class="bi bi-chevron-down account-caret" aria-hidden="true"></i>
+            </summary>
+            <div class="account-pop">
+                <p class="account-pop-head">
+                    <span>Đang đăng nhập</span>
+                    <strong sec:authentication="name">admin</strong>
+                </p>
+                <a th:href="@{/profile}" class="account-item"><i class="bi bi-person" aria-hidden="true"></i>Hồ sơ của tôi</a>
+                <a th:href="@{/}" class="account-item"><i class="bi bi-house" aria-hidden="true"></i>Trang khách</a>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="account-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Đăng xuất</button>
+                </form>
+            </div>
+        </details>
+        <script>
+            // Đóng menu tài khoản khi bấm ra ngoài hoặc nhấn Esc
+            document.addEventListener('click', e => {
+                document.querySelectorAll('.account-menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') document.querySelectorAll('.account-menu[open]').forEach(d => d.removeAttribute('open'));
+            });
+        </script>
+    </header>
+</body>
+</html>

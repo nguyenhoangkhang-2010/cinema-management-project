@@ -34,6 +34,9 @@ public class BookTickets {
     @Builder.Default
     @Column(name = "NgayDat")
     private LocalDateTime ngayDat = LocalDateTime.now();
+    // Ghi chú hệ thống, ví dụ lý do hủy và danh sách ghế khi hoàn tiền
+    @Column(name = "GhiChu", columnDefinition = "TEXT", nullable = true)
+    private String ghiChu;
     @NotNull
     @DecimalMin("0.00")
     @Column(name = "TongTien", nullable = false, precision = 10, scale = 2)
@@ -42,6 +45,10 @@ public class BookTickets {
     @Builder.Default
     @Column(name = "TrangThai")
     private TrangThaiDatVe trangThaiDatVe = TrangThaiDatVe.ChoThanhToan;
+
+    // Thời điểm nhân viên soát vé tại rạp (quét QR); null là chưa vào rạp
+    @Column(name = "NgayCheckIn")
+    private LocalDateTime ngayCheckIn;
 
     @OneToMany(mappedBy = "bookTickets", cascade = CascadeType.ALL)
     private List<Tickets> dsVe;

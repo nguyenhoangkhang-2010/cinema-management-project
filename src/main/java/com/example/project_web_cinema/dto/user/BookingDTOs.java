@@ -25,6 +25,7 @@ public class BookingDTOs {
         private Double giaPhuThu;
         private Boolean isBooked; // Đã thanh toán
         private Boolean isLocked; // Đang có người giữ (Hold 5 phút)
+        private Boolean isUnavailable; // Ghế hỏng, không bán
     }
 
     @Data

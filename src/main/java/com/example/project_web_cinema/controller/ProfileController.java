@@ -18,10 +18,34 @@ import java.util.ArrayList;
 public class ProfileController {
     private final UserService userService;
     private final AccountRepository accountRepository;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+    private final com.example.project_web_cinema.service.MembershipService membershipService;
 
-    public ProfileController(UserService userService, AccountRepository accountRepository) {
+    public ProfileController(UserService userService, AccountRepository accountRepository,
+            org.springframework.security.crypto.password.PasswordEncoder passwordEncoder,
+            com.example.project_web_cinema.service.MembershipService membershipService) {
         this.userService = userService;
         this.accountRepository = accountRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.membershipService = membershipService;
+    }
+
+    @PostMapping("/profile/password")
+    public String changePassword(Authentication authentication,
+            @RequestParam("matKhauHienTai") String current,
+            @RequestParam("matKhauMoi") String next,
+            @RequestParam("nhapLaiMatKhauMoi") String confirm,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return "redirect:/login";
+        }
+        try {
+            userService.changePassword(authentication.getName(), current, next, confirm, passwordEncoder);
+            ra.addFlashAttribute("pwSuccess", "Đã đổi mật khẩu.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("pwError", e.getMessage());
+        }
+        return "redirect:/profile#secTitle";
     }
 
     @GetMapping("/profile")
@@ -38,6 +62,18 @@ public class ProfileController {
                 userProfile.setDanhSachVe(new ArrayList<>());
             }
             model.addAttribute("user", userProfile);
+            // Tổng chi tiêu và mốc hạng tiếp theo cho thẻ thành viên
+            long spend = membershipService.totalSpendByEmail(currentEmail);
+            model.addAttribute("spend", spend);
+            if (spend < membershipService.getVipThreshold()) {
+                model.addAttribute("nextTier", "VIP");
+                model.addAttribute("nextNeed", membershipService.getVipThreshold() - spend);
+                model.addAttribute("nextPct", spend * 100 / membershipService.getVipThreshold());
+            } else if (spend < membershipService.getVipProThreshold()) {
+                model.addAttribute("nextTier", "VIP Pro");
+                model.addAttribute("nextNeed", membershipService.getVipProThreshold() - spend);
+                model.addAttribute("nextPct", spend * 100 / membershipService.getVipProThreshold());
+            }
         } catch (Exception e) {
             UserDTO fallbackUser = UserDTO.builder()
                     .hoTen("Thành Viên All Star")

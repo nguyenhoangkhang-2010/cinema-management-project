@@ -1,82 +1,153 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Phim Online - Cinema All Star</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <meta name="_csrf_parameter" th:content="${_csrf?.parameterName}">
+    <script th:src="@{/js/csrf.js}"></script>
 </head>
-<body class="bg-light">
+<body class="site">
 
-    <!-- Nhúng Header Chuẩn -->
-    <div th:replace="~{user/home :: nav}"></div>
+<header th:replace="~{user/fragments/site :: nav('online')}"></header>
 
-    <div class="container py-5">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="fw-bold m-0 border-start border-warning border-4 ps-3">Phim Đang Chiếu Trực Tuyến</h2>
-            <!-- Nút Thêm Phim: Chỉ Admin mới thấy -->
-            <a sec:authorize="hasRole('Admin')" th:href="@{/admin/movies/add}" class="btn btn-primary btn-sm fw-bold shadow-sm">
-                <i class="bi bi-plus-circle me-1"></i>Thêm phim mới
-            </a>
-        </div>
-        
-        <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
-            <!-- Duyệt qua danh sách phim trạng thái Online -->
-            <div class="col" th:each="movie : ${movies}">
-                <div class="card movie-card h-100 position-relative">
-                    <!-- Nút Sửa/Xóa Phim: Chỉ Admin mới thấy -->
-                    <div sec:authorize="hasRole('Admin')" class="position-absolute top-0 end-0 m-2 z-3" style="z-index: 5;">
-                        <a th:href="@{'/admin/movies/edit/' + ${movie.maPhim}}" class="btn btn-sm btn-light text-primary shadow-sm rounded-circle me-1" title="Sửa"><i class="bi bi-pencil-fill"></i></a>
-                        <a th:href="@{'/admin/movies/delete/' + ${movie.maPhim}}" class="btn btn-sm btn-light text-danger shadow-sm rounded-circle" title="Xóa" th:onclick="confirmDeleteOnline(event, this.href)"><i class="bi bi-trash-fill"></i></a>
-                    </div>
+<main id="main" th:with="feat=${!#lists.isEmpty(movies)} ? ${movies[0]} : null">
 
-                    <span class="online-badge"><i class="bi bi-play-circle-fill me-1"></i> ONLINE</span>
-                    <img th:src="@{${movie.poster}}" class="card-img-top" alt="Poster phim" style="height: 350px; object-fit: cover;">
-                    
-                    <div class="card-body d-flex flex-column">
-                        <h5 class="card-title fw-bold text-truncate" th:text="${movie.tenPhim}">Tên Phim</h5>
-                        <p class="card-text text-muted small mb-2">Đạo diễn: <span th:text="${movie.daoDien}"></span></p>
-                        
-                        <div class="mt-auto">
-                            <!-- Đã đăng nhập: Hiện nút XEM NGAY -->
-                            <a sec:authorize="isAuthenticated()" th:href="@{/watch/{id}(id=${movie.maPhim})}" class="btn btn-warning w-100 fw-bold">
-                                <i class="bi bi-play-fill me-1"></i> XEM NGAY
-                            </a>
-                            <!-- Chưa đăng nhập: Yêu cầu Đăng Nhập -->
-                            <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-outline-dark w-100 fw-bold">
-                                <i class="bi bi-box-arrow-in-right me-1"></i> ĐĂNG NHẬP ĐỂ XEM
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="s-wrap" th:if="${param.error != null}" style="padding-top: var(--s-space-5)">
+        <div class="s-alert" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Phim bạn chọn không có sẵn để xem online.</div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- Load Script cho Mega Menu (Bắt buộc phải có để Menu Phim hiển thị data) -->
-    <script th:replace="~{user/home :: megaMenuScript}"></script>
-    <script>
-        function confirmDeleteOnline(event, url) {
-            event.preventDefault();
-            Swal.fire({
-                title: 'Xác nhận xóa phim?',
-                text: "Dữ liệu bộ phim này sẽ bị xóa vĩnh viễn khỏi hệ thống!",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Đồng ý xóa',
-                cancelButtonText: 'Hủy bỏ',
-                borderRadius: '16px'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    window.location.href = url;
-                }
-            });
-        }
-    </script>
+    <!-- ===== Hero streaming: phim đầu kho, ảnh ngang tràn viền ===== -->
+    <section class="s-stream" th:if="${feat != null}" aria-labelledby="featTitle">
+        <div class="s-stream__media" aria-hidden="true">
+            <th:block th:replace="~{user/fragments/site :: backdrop(${feat}, 's-stream__img')}"></th:block>
+        </div>
+        <div class="s-wrap s-stream__content">
+            <p class="s-stage__kicker">
+                <span class="s-tag s-tag--ok"><i class="bi bi-play-fill" aria-hidden="true"></i>Xem online</span>
+                <span class="s-tag s-tag--age" th:text="${feat.doTuoi != null and feat.doTuoi > 0} ? 'T' + ${feat.doTuoi} : 'P'">P</span>
+                <span class="s-stage__fact" th:if="${feat.thoiLuong != null}" th:text="${feat.thoiLuong} + ' phút'"></span>
+                <span class="s-stage__fact" th:if="${feat.quocGia != null}" th:text="${feat.quocGia}"></span>
+            </p>
+            <h1 class="s-stream__title" id="featTitle" th:text="${feat.tenPhim}">Tên phim</h1>
+            <p class="s-stage__line" th:if="${feat.moTa != null and feat.moTa != ''}" th:text="${feat.moTa}">Mô tả</p>
+            <div class="s-stage__actions">
+                <a class="s-btn s-btn--paper s-btn--lg" th:href="@{/watch/{id}(id=${feat.maPhim})}"><i class="bi bi-play-fill" aria-hidden="true"></i>Phát</a>
+                <a class="s-btn s-btn--lg" th:href="@{'/movies/detail/' + ${feat.maPhim}}"><i class="bi bi-info-circle" aria-hidden="true"></i>Thông tin</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== Kho phim ===== -->
+    <section class="s-wrap s-section--tight" aria-labelledby="libTitle">
+        <div class="s-head" style="margin-bottom: 0">
+            <div>
+                <h2 class="s-head__title" id="libTitle">Kho phim online</h2>
+                <p class="s-head__sub">Tất cả phim trong kho đều xem được ngay.</p>
+            </div>
+            <a sec:authorize="hasRole('Admin')" th:href="@{/admin/movies/add}" class="s-btn s-btn--ghost s-btn--sm"><i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm phim</a>
+        </div>
+
+        <div class="s-toolbar" th:unless="${#lists.isEmpty(movies)}">
+            <div class="s-chips" role="group" aria-label="Lọc theo thể loại" id="genreChips">
+                <button class="s-chip" type="button" data-genre="" aria-pressed="true">Tất cả</button>
+            </div>
+            <label class="s-field" style="flex: 1; max-width: 320px">
+                <span class="s-small s-muted">Tìm trong kho</span>
+                <input class="s-input" type="search" id="onlineSearch" placeholder="Tên phim, đạo diễn">
+            </label>
+        </div>
+        <p class="s-count" id="resultCount" aria-live="polite" style="margin-bottom: var(--s-space-4)"></p>
+
+        <div class="s-tilegrid" id="onlineGrid">
+            <article class="s-wcard" th:each="m : ${movies}"
+                     th:attr="data-title=${m.tenPhim + ' ' + (m.daoDien != null ? m.daoDien : '')}, data-genres=${m.dsTheLoai != null ? #strings.listJoin(m.dsTheLoai.![tenLoai], '|') : ''}">
+                <a class="s-tile" th:href="@{/watch/{id}(id=${m.maPhim})}" th:attr="aria-label='Xem ' + ${m.tenPhim}">
+                    <span class="s-tile__media">
+                        <th:block th:replace="~{user/fragments/site :: backdrop(${m}, 's-tile__img')}"></th:block>
+                        <span class="s-tile__play" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+                        <span class="s-tile__badge"><span class="s-tag s-tag--age" th:text="${m.doTuoi != null and m.doTuoi > 0} ? 'T' + ${m.doTuoi} : 'P'">P</span></span>
+                    </span>
+                    <span class="s-tile__name" th:text="${m.tenPhim}">Tên phim</span>
+                    <span class="s-tile__meta">
+                        <span th:if="${m.thoiLuong != null}" th:text="${m.thoiLuong} + ' phút'"></span>
+                        <span th:if="${m.dsTheLoai != null and !#lists.isEmpty(m.dsTheLoai)}" th:text="${#strings.listJoin(m.dsTheLoai.![tenLoai], ', ')}"></span>
+                        <span th:if="${m.daoDien != null}" th:text="'Đạo diễn ' + ${m.daoDien}"></span>
+                    </span>
+                    <span class="s-tile__desc" th:if="${m.moTa != null and m.moTa != ''}" th:text="${m.moTa}"></span>
+                </a>
+                <div class="s-card__actions" sec:authorize="hasRole('Admin')">
+                    <a class="s-btn s-btn--ghost s-btn--sm" th:href="@{'/admin/movies/edit/' + ${m.maPhim}}">Sửa</a>
+                    <a class="s-btn s-btn--ghost s-btn--sm" th:href="@{'/admin/movies/delete/' + ${m.maPhim}}" th:attr="data-name=${m.tenPhim}" data-delete>Xóa</a>
+                </div>
+            </article>
+
+            <div class="s-empty" id="noMatch" hidden>
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <strong>Không có phim phù hợp</strong>
+                <span>Thử thể loại khác hoặc xóa từ khóa tìm kiếm.</span>
+            </div>
+            <div class="s-empty" th:if="${#lists.isEmpty(movies)}">
+                <i class="bi bi-collection-play" aria-hidden="true"></i>
+                <strong>Kho phim online đang trống</strong>
+                <span>Phim mới sẽ có mặt tại đây khi được phát hành online.</span>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+<script>
+(function () {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('#onlineGrid .s-wcard'));
+    var chips = document.getElementById('genreChips');
+    var search = document.getElementById('onlineSearch');
+    var count = document.getElementById('resultCount');
+    var noMatch = document.getElementById('noMatch');
+    if (!chips) return;
+
+    function norm(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); }
+
+    // Thể loại lấy từ chính danh sách phim online
+    var genres = {};
+    cards.forEach(function (c) { (c.dataset.genres || '').split('|').filter(Boolean).forEach(function (g) { genres[g] = true; }); });
+    Object.keys(genres).sort().forEach(function (g) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 's-chip'; b.dataset.genre = g; b.textContent = g; b.setAttribute('aria-pressed', 'false');
+        chips.appendChild(b);
+    });
+
+    var genre = '';
+    function apply() {
+        var q = norm(search.value.trim()), shown = 0;
+        cards.forEach(function (c) {
+            var ok = (!genre || (c.dataset.genres || '').split('|').indexOf(genre) > -1) && (!q || norm(c.dataset.title).indexOf(q) > -1);
+            c.hidden = !ok; if (ok) shown++;
+        });
+        noMatch.hidden = shown > 0;
+        count.textContent = shown + ' / ' + cards.length + ' phim';
+    }
+    chips.addEventListener('click', function (e) {
+        var b = e.target.closest('.s-chip'); if (!b) return;
+        genre = b.dataset.genre;
+        chips.querySelectorAll('.s-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        apply();
+    });
+    search.addEventListener('input', apply);
+    apply();
+
+    // Xóa phim (chỉ hiện với quản trị viên): giữ hành vi cũ, gửi POST kèm CSRF
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest('[data-delete]'); if (!a) return;
+        e.preventDefault();
+        if (confirm('Xóa phim "' + a.dataset.name + '"? Dữ liệu phim sẽ bị xóa khỏi hệ thống.')) postTo(a.href);
+    });
+})();
+</script>
 </body>
 </html>

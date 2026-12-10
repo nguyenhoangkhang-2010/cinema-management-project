@@ -1,62 +1,212 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Xem Phim - Cinema All Star</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'Xem ' + ${movie.tenPhim} + ' - Cinema All Star'">Xem Phim - Cinema All Star</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
-<body class="bg-dark text-light">
+<body class="site s-theatre">
 
-    <!-- Nhúng Navbar chung của hệ thống -->
-    <div th:replace="~{user/home :: nav}"></div>
+<header th:replace="~{user/fragments/site :: nav('online')}"></header>
 
-    <div class="container py-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="fw-bold text-warning m-0" th:text="${movie.tenPhim}">Tên Phim</h3>
-            <a th:href="@{/phim-online}" class="btn btn-outline-light btn-sm"><i class="bi bi-arrow-left"></i> Quay lại danh sách</a>
-        </div>
+<!--
+  Nguồn phát giữ nguyên như trước: video của phim trong CSDL (VIDEO.DuongDan), nếu chưa có thì dùng trailer.
+  Link YouTube được nhúng bằng iframe (điều khiển của YouTube); link tệp video phát bằng thẻ video với bộ điều khiển riêng.
+-->
+<main id="main"
+      th:with="hasVideo=${videos != null and !#lists.isEmpty(videos)},
+               src=${hasVideo} ? ${videos[0][0]} : ${movie.trailer},
+               hasSrc=${src != null and src != ''},
+               isYt=${hasSrc and (#strings.contains(src, 'youtube.com') or #strings.contains(src, 'youtu.be'))}">
 
-        <!-- Trình phát Video (Video Player) -->
-        <div class="ratio ratio-16x9 bg-black rounded-4 shadow overflow-hidden mb-4 border border-secondary">
-            <!-- Nếu lấy được Video từ CSDL, tải link đầu tiên (videos[0][0]) -->
-            <iframe th:if="${not #lists.isEmpty(videos)}" 
-                    th:src="${#strings.replace(#strings.replace(videos[0][0], 'watch?v=', 'embed/'), 'youtu.be/', 'www.youtube.com/embed/')}" 
-                    allowfullscreen 
-                    style="border:none;"></iframe>
-            
-            <!-- Nếu không có Video từ DB, lấy tạm link Trailer làm nguồn phát Phim Online -->
-            <iframe th:if="${#lists.isEmpty(videos) and movie.trailer != null and movie.trailer != ''}" 
-                    th:src="${#strings.replace(#strings.replace(movie.trailer, 'watch?v=', 'embed/'), 'youtu.be/', 'www.youtube.com/embed/')}" 
-                    allowfullscreen 
-                    style="border:none;"></iframe>
+    <div class="s-wrap s-player-wrap">
+        <nav class="s-crumbs" aria-label="Vị trí">
+            <a th:href="@{/phim-online}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Kho phim online</a>
+            <span aria-hidden="true">/</span><span th:text="${movie.tenPhim}">Tên phim</span>
+        </nav>
 
-            <!-- Nếu hoàn toàn không có link nào cả -->
-            <div th:if="${#lists.isEmpty(videos) and (movie.trailer == null or movie.trailer == '')}" class="d-flex align-items-center justify-content-center text-muted flex-column h-100">
-                <i class="bi bi-camera-video-off display-1 mb-3 text-secondary"></i>
-                <h5>Phim đang được cập nhật đường dẫn video...</h5>
-            </div>
-        </div>
+        <div class="s-player" id="player" th:attr="data-kind=${!hasSrc} ? 'none' : (${isYt} ? 'youtube' : 'file')">
+            <!-- YouTube -->
+            <iframe th:if="${isYt}" id="ytFrame"
+                    th:src="${#strings.replace(#strings.replace(src, 'watch?v=', 'embed/'), 'youtu.be/', 'www.youtube.com/embed/')}"
+                    th:title="'Trình phát: ' + ${movie.tenPhim}"
+                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
 
-        <div class="row g-4">
-            <div class="col-md-8">
-                <h5 class="fw-bold mb-3 border-bottom border-secondary pb-2">Nội dung phim</h5>
-                <p class="text-light opacity-75 lh-lg text-justify" th:text="${movie.moTa}">Mô tả nội dung...</p>
-            </div>
-            <div class="col-md-4">
-                <div class="card bg-secondary text-light border-0 shadow-sm rounded-4">
-                    <div class="card-body p-4">
-                        <h6 class="fw-bold border-bottom border-dark pb-3 mb-3">Thông tin chi tiết</h6>
-                        <p class="mb-2"><small><strong>Đạo diễn:</strong> <span th:text="${movie.daoDien}"></span></small></p>
-                        <p class="mb-2"><small><strong>Quốc gia:</strong> <span th:text="${movie.quocGia}"></span></small></p>
-                        <p class="mb-0"><small><strong>Thời lượng:</strong> <span th:text="${movie.thoiLuong}"></span> phút</small></p>
+            <!-- Tệp video -->
+            <th:block th:if="${hasSrc and !isYt}">
+                <video id="video" th:src="${src}" preload="metadata" playsinline th:attr="aria-label='Phim ' + ${movie.tenPhim}"></video>
+                <div class="s-player__state" id="stLoading" hidden><span class="s-player__spin" aria-hidden="true"></span><span>Đang tải video</span></div>
+                <div class="s-player__state" id="stError" hidden><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Không phát được video này. Thử lại sau hoặc chọn chất lượng khác.</span></div>
+                <div class="s-controls" id="controls">
+                    <input class="s-range s-range--seek" id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Tua video">
+                    <div class="s-controls__row">
+                        <button class="s-ctl" id="btnPlay" type="button" aria-label="Phát"><i class="bi bi-play-fill" aria-hidden="true"></i></button>
+                        <button class="s-ctl" id="btnBack" type="button" aria-label="Lùi 10 giây"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+                        <button class="s-ctl" id="btnFwd" type="button" aria-label="Tới 10 giây"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                        <span class="s-time"><span id="tCur">0:00</span> / <span id="tDur">0:00</span></span>
+                        <span class="s-spacer"></span>
+                        <button class="s-ctl" id="btnMute" type="button" aria-label="Tắt tiếng"><i class="bi bi-volume-up-fill" aria-hidden="true"></i></button>
+                        <input class="s-range s-range--vol" id="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Âm lượng">
+                        <button class="s-ctl" id="btnFull" type="button" aria-label="Toàn màn hình"><i class="bi bi-fullscreen" aria-hidden="true"></i></button>
                     </div>
                 </div>
+            </th:block>
+
+            <!-- Không có nguồn phát -->
+            <div class="s-player__state" th:unless="${hasSrc}">
+                <i class="bi bi-camera-video-off" aria-hidden="true"></i>
+                <strong style="color: var(--s-text)">Phim chưa có đường dẫn video</strong>
+                <span>Bản phim sẽ có mặt khi được cập nhật.</span>
             </div>
         </div>
+
+        <!-- Chọn chất lượng khi phim có nhiều bản -->
+        <div class="s-toolbar" style="border-top: 0; margin-bottom: 0" th:if="${hasVideo and #lists.size(videos) > 1}">
+            <div class="s-chips" role="group" aria-label="Chọn bản phát" id="qualityChips">
+                <button class="s-chip" type="button" th:each="v, it : ${videos}"
+                        th:attr="data-src=${v[0]}, aria-pressed=${it.index == 0} ? 'true' : 'false'"
+                        th:text="${v[1] != null and v[1] != ''} ? ${v[1]} : 'Bản ' + ${it.count}">1080p</button>
+            </div>
+        </div>
+        <p class="s-small s-muted" style="margin-top: var(--s-space-3)" th:if="${!hasVideo and hasSrc}">
+            <i class="bi bi-info-circle" aria-hidden="true"></i> Phim chưa có bản đầy đủ, đang phát trailer.
+        </p>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="s-wrap s-watch-grid">
+        <div>
+            <div class="s-hero__status">
+                <span class="s-tag s-tag--ok"><i class="bi bi-play-fill" aria-hidden="true"></i>Xem online</span>
+                <span class="s-tag s-tag--age" th:text="${movie.doTuoi != null and movie.doTuoi > 0} ? 'T' + ${movie.doTuoi} : 'P'">P</span>
+            </div>
+            <h1 class="s-display s-h2" th:text="${movie.tenPhim}">Tên phim</h1>
+            <dl class="s-facts" style="margin-top: var(--s-space-5)">
+                <dt th:if="${movie.daoDien != null}">Đạo diễn</dt><dd th:if="${movie.daoDien != null}" th:text="${movie.daoDien}"></dd>
+                <dt th:if="${movie.quocGia != null}">Quốc gia</dt><dd th:if="${movie.quocGia != null}" th:text="${movie.quocGia}"></dd>
+                <dt th:if="${movie.thoiLuong != null}">Thời lượng</dt><dd th:if="${movie.thoiLuong != null}" th:text="${movie.thoiLuong} + ' phút'"></dd>
+                <dt th:if="${movie.dsTheLoai != null and !#lists.isEmpty(movie.dsTheLoai)}">Thể loại</dt>
+                <dd th:if="${movie.dsTheLoai != null and !#lists.isEmpty(movie.dsTheLoai)}" th:text="${#strings.listJoin(movie.dsTheLoai.![tenLoai], ', ')}"></dd>
+            </dl>
+            <h2 class="s-foot__title" style="margin-top: var(--s-space-6)">Nội dung</h2>
+            <p class="s-prose" th:text="${movie.moTa != null and movie.moTa != ''} ? ${movie.moTa} : 'Nội dung phim đang được cập nhật.'"></p>
+        </div>
+        <aside aria-labelledby="nextTitle">
+            <h2 class="s-foot__title" id="nextTitle">Xem tiếp</h2>
+            <div style="display:grid; gap: var(--s-space-1)">
+                <a class="s-mini" th:each="rm : ${relatedMovies}" th:href="@{/watch/{id}(id=${rm.maPhim})}">
+                    <img th:if="${rm.poster != null and rm.poster != ''}" th:src="${rm.poster}" alt="" loading="lazy">
+                    <span th:unless="${rm.poster != null and rm.poster != ''}" class="s-calendar__thumb"></span>
+                    <span>
+                        <strong th:text="${rm.tenPhim}">Tên phim</strong>
+                        <span class="s-small s-muted" th:if="${rm.thoiLuong != null}" th:text="${rm.thoiLuong} + ' phút'"></span>
+                    </span>
+                </a>
+                <p class="s-small s-muted" th:if="${relatedMovies == null or #lists.isEmpty(relatedMovies)}">Chưa có phim online khác.</p>
+            </div>
+            <p style="margin-top: var(--s-space-5)"><a class="s-btn s-btn--ghost s-btn--sm" th:href="@{/phim-online}">Về kho phim online</a></p>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+<script>
+(function () {
+    var player = document.getElementById('player');
+    var chips = document.getElementById('qualityChips');
+
+    function toEmbed(url) { return url.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/'); }
+    function isYt(url) { return /youtube\.com|youtu\.be/.test(url); }
+
+    var video = document.getElementById('video');
+
+    // Đổi bản phát (chất lượng)
+    if (chips) chips.addEventListener('click', function (e) {
+        var b = e.target.closest('.s-chip'); if (!b) return;
+        chips.querySelectorAll('.s-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        var src = b.dataset.src;
+        var frame = document.getElementById('ytFrame');
+        if (frame && isYt(src)) { frame.src = toEmbed(src); return; }
+        if (video && !isYt(src)) {
+            var t = video.currentTime, playing = !video.paused;
+            video.src = src; video.currentTime = t; if (playing) video.play();
+        }
+    });
+
+    if (!video) return;
+
+    var $ = function (id) { return document.getElementById(id); };
+    var btnPlay = $('btnPlay'), btnMute = $('btnMute'), btnFull = $('btnFull'), seek = $('seek'), vol = $('vol');
+    var stLoading = $('stLoading'), stError = $('stError');
+    var seeking = false, idleTimer;
+
+    function fmt(s) {
+        if (!isFinite(s)) return '0:00';
+        s = Math.floor(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+        return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
+    }
+    function setIcon(btn, icon, label) { btn.querySelector('i').className = 'bi ' + icon; btn.setAttribute('aria-label', label); }
+    function toggle() { if (video.paused || video.ended) video.play(); else video.pause(); }
+
+    btnPlay.addEventListener('click', toggle);
+    video.addEventListener('click', toggle);
+    $('btnBack').addEventListener('click', function () { video.currentTime = Math.max(0, video.currentTime - 10); });
+    $('btnFwd').addEventListener('click', function () { video.currentTime = Math.min(video.duration || 0, video.currentTime + 10); });
+
+    video.addEventListener('play', function () { player.classList.add('is-playing'); setIcon(btnPlay, 'bi-pause-fill', 'Tạm dừng'); });
+    video.addEventListener('pause', function () { player.classList.remove('is-playing'); setIcon(btnPlay, 'bi-play-fill', 'Phát'); });
+    video.addEventListener('ended', function () { player.classList.remove('is-playing'); setIcon(btnPlay, 'bi-arrow-repeat', 'Xem lại'); });
+    video.addEventListener('loadedmetadata', function () { $('tDur').textContent = fmt(video.duration); });
+    video.addEventListener('timeupdate', function () {
+        $('tCur').textContent = fmt(video.currentTime);
+        if (!seeking && video.duration) seek.value = Math.round(video.currentTime / video.duration * 1000);
+    });
+    video.addEventListener('waiting', function () { stLoading.hidden = false; });
+    video.addEventListener('loadstart', function () { stLoading.hidden = false; stError.hidden = true; });
+    ['canplay', 'playing', 'pause'].forEach(function (ev) { video.addEventListener(ev, function () { stLoading.hidden = true; }); });
+    video.addEventListener('error', function () { stLoading.hidden = true; stError.hidden = false; });
+
+    seek.addEventListener('input', function () { seeking = true; if (video.duration) $('tCur').textContent = fmt(seek.value / 1000 * video.duration); });
+    seek.addEventListener('change', function () { if (video.duration) video.currentTime = seek.value / 1000 * video.duration; seeking = false; });
+
+    function syncVol() {
+        var muted = video.muted || video.volume === 0;
+        setIcon(btnMute, muted ? 'bi-volume-mute-fill' : (video.volume < .5 ? 'bi-volume-down-fill' : 'bi-volume-up-fill'), muted ? 'Bật tiếng' : 'Tắt tiếng');
+        vol.value = video.muted ? 0 : video.volume;
+    }
+    btnMute.addEventListener('click', function () { video.muted = !video.muted; if (!video.muted && video.volume === 0) video.volume = .5; });
+    vol.addEventListener('input', function () { video.volume = +vol.value; video.muted = +vol.value === 0; });
+    video.addEventListener('volumechange', syncVol);
+
+    btnFull.addEventListener('click', function () {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (player.requestFullscreen) player.requestFullscreen();
+    });
+    document.addEventListener('fullscreenchange', function () {
+        var on = document.fullscreenElement === player;
+        setIcon(btnFull, on ? 'bi-fullscreen-exit' : 'bi-fullscreen', on ? 'Thoát toàn màn hình' : 'Toàn màn hình');
+    });
+
+    // Ẩn thanh điều khiển khi đang phát và không dùng chuột
+    function wake() { player.classList.remove('is-idle'); clearTimeout(idleTimer); idleTimer = setTimeout(function () { player.classList.add('is-idle'); }, 2500); }
+    player.addEventListener('mousemove', wake);
+    player.addEventListener('focusin', wake);
+
+    // Phím tắt khi con trỏ ở trong trình phát
+    player.tabIndex = -1;
+    player.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT') return;
+        var k = e.key.toLowerCase();
+        if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); }
+        else if (k === 'f') btnFull.click();
+        else if (k === 'm') btnMute.click();
+        else if (k === 'arrowright') video.currentTime += 10;
+        else if (k === 'arrowleft') video.currentTime -= 10;
+        wake();
+    });
+})();
+</script>
 </body>
 </html>
