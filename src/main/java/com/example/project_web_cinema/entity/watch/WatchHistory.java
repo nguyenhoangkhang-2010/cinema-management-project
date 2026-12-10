@@ -31,4 +31,11 @@ public class WatchHistory {
 
     @Column(name = "NgayXem", nullable = false)
     private LocalDateTime ngayXem;
+
+    // Vị trí đang xem và độ dài video (giây), để xem tiếp
+    @Column(name = "ViTriGiay")
+    private Integer viTriGiay;
+
+    @Column(name = "ThoiLuongGiay")
+    private Integer thoiLuongGiay;
 }

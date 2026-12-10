@@ -21,17 +21,23 @@ public class CheckoutController {
 
     private final CheckoutService checkoutService;
     private final BookingService bookingService;
+    private final com.example.project_web_cinema.service.SeatHoldService seatHoldService;
+    private final com.example.project_web_cinema.service.MembershipService membershipService;
+    private final com.example.project_web_cinema.repository.AccountRepository accountRepository;
 
     @GetMapping("/checkout/{showtimeId}")
     public String prepareCheckoutSession(@PathVariable Integer showtimeId,
             @RequestParam("seats") List<Integer> seatIds,
             HttpSession session,
-            RedirectAttributes redirectAttributes) {
+            RedirectAttributes redirectAttributes,
+            org.springframework.security.core.Authentication auth) {
 
         CheckoutDTO checkoutData;
         try {
             // Suất còn hiệu lực, ghế đúng phòng và chưa có người đặt
             bookingService.validateSeats(showtimeId, seatIds);
+            // Giữ các ghế này cho khách trong suốt phiên thanh toán; lỗi nếu khách khác đang giữ
+            seatHoldService.holdForCheckout(showtimeId, seatIds, auth.getName());
             checkoutData = checkoutService.getCheckoutData(showtimeId, seatIds);
         } catch (RuntimeException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
@@ -40,9 +46,18 @@ public class CheckoutController {
 
         CheckoutSessionDTO sessionDTO = new CheckoutSessionDTO();
         sessionDTO.setShowtimeId(checkoutData.getShowtimeId());
-        sessionDTO.setOriginalTotal(checkoutData.getTotalPrice());
-        sessionDTO.setTotalPrice(checkoutData.getTotalPrice());
-        sessionDTO.setFinalTotal(checkoutData.getTotalPrice());
+        // Ưu đãi hạng thành viên trừ trước; khuyến mãi áp trên phần còn lại
+        double seatsTotal = checkoutData.getTotalPrice() != null ? checkoutData.getTotalPrice() : 0.0;
+        var tier = accountRepository.findByEmail(auth.getName()).map(a -> a.getLoaiTaiKhoan()).orElse(null);
+        double tierOff = tier == null ? 0 : membershipService.tierDiscount(tier, seatsTotal);
+        double afterTier = seatsTotal - tierOff;
+        sessionDTO.setSeatsTotal(seatsTotal);
+        sessionDTO.setTierDiscount(tierOff);
+        sessionDTO.setTierName(tierOff > 0 ? com.example.project_web_cinema.service.MembershipService.label(tier)
+                + " (-" + membershipService.discountPercent(tier) + "%)" : null);
+        sessionDTO.setOriginalTotal(afterTier);
+        sessionDTO.setTotalPrice(afterTier);
+        sessionDTO.setFinalTotal(afterTier);
         sessionDTO.setDiscountAmount(0.0);
         sessionDTO.setPoster(checkoutData.getPoster());
         sessionDTO.setMovieName(checkoutData.getMovieName());

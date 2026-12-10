@@ -49,6 +49,9 @@
                         <button type="submit" class="btn btn-dark"><i class="bi bi-search" aria-hidden="true"></i>Lọc</button>
                         <a th:href="@{/admin/showtimes}" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Bỏ lọc</span></a>
                     </form>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#bulkModal">
+                        <i class="bi bi-calendar-range me-1" aria-hidden="true"></i> Tạo hàng loạt
+                    </button>
                     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#showtimeModal" onclick="resetForm()">
                         <i class="bi bi-plus-circle me-1"></i> Thêm suất chiếu
                     </button>
@@ -176,6 +179,67 @@
     </div>
 
     <!-- Sơ đồ ghế theo suất chiếu: chỉ đọc, dùng API /api/booking/seats (không ghi dữ liệu) -->
+    <!-- Tạo nhiều suất một lúc: cùng phim, cùng phòng, nhiều ngày và nhiều giờ bắt đầu -->
+    <div class="modal fade" id="bulkModal" tabindex="-1" aria-labelledby="bulkTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <form th:action="@{/admin/showtimes/bulk}" method="post">
+                    <div class="modal-header">
+                        <h2 class="modal-title fw-bold" id="bulkTitle">Tạo suất chiếu hàng loạt</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="bMovie">Phim</label>
+                                <select class="form-select" id="bMovie" name="maPhim" required>
+                                    <option value="">Chọn phim</option>
+                                    <option th:each="m : ${movies}" th:value="${m.maPhim}"
+                                            th:disabled="${m.trangThai != null and (m.trangThai.name() == 'Online' or m.trangThai.name() == 'NgungChieu')}"
+                                            th:text="${m.tenPhim} + (${m.thoiLuong != null} ? ' (' + ${m.thoiLuong} + ' phút)' : '')"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="bRoom">Phòng</label>
+                                <select class="form-select" id="bRoom" name="maPhong" required>
+                                    <option value="">Chọn phòng</option>
+                                    <option th:each="r : ${rooms}" th:value="${r.maPhong}" th:text="${r.tenPhong}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold" for="bFrom">Từ ngày</label>
+                                <input type="date" class="form-control" id="bFrom" name="tuNgay" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold" for="bTo">Đến ngày</label>
+                                <input type="date" class="form-control" id="bTo" name="denNgay" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="bTimes">Giờ bắt đầu mỗi ngày</label>
+                                <input type="text" class="form-control" id="bTimes" name="cacGio" placeholder="09:00, 13:30, 19:00" required>
+                                <div class="form-text">Cách nhau bằng dấu phẩy, tối đa 12 giờ.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="bPrice">Giá vé (đ)</label>
+                                <input type="number" class="form-control" id="bPrice" name="giaVe" min="1000" step="1000" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="bBuffer">Thời gian dọn phòng (phút)</label>
+                                <input type="number" class="form-control" id="bBuffer" name="donPhong" value="15" min="0" max="60">
+                                <div class="form-text">Giờ kết thúc = giờ bắt đầu + thời lượng phim + dọn phòng, làm tròn lên 5 phút.</div>
+                            </div>
+                        </div>
+                        <p class="form-text mt-3 mb-0">Suất trùng giờ, ngoài thời gian chiếu của phim hoặc đã qua sẽ được bỏ qua và liệt kê sau khi tạo.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Tạo suất chiếu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <div class="modal fade" id="seatMapModal" tabindex="-1" aria-labelledby="seatMapTitle" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">

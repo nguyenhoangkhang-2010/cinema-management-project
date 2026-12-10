@@ -30,11 +30,11 @@
             <!-- Bộ lọc theo tham số sẵn có của hệ thống: tên, quốc gia, độ tuổi -->
             <form class="s-filter" th:action="@{'/movies/' + ${type}}" method="get" role="search">
                 <div class="s-field">
-                    <label for="fSearch">Tên phim</label>
-                    <input class="s-input" id="fSearch" type="search" name="search" th:value="${param.search}" placeholder="Nhập tên phim">
+                    <label for="fSearch">Tên phim hoặc đạo diễn</label>
+                    <input class="s-input" id="fSearch" type="search" name="search" th:value="${param.search}" placeholder="Gõ có dấu hay không đều được">
                 </div>
                 <div class="s-field">
-                    <label for="fCountry">Quốc gia (đúng tên)</label>
+                    <label for="fCountry">Quốc gia</label>
                     <input class="s-input" id="fCountry" type="text" name="quocGia" th:value="${param.quocGia}" placeholder="Ví dụ: Việt Nam">
                 </div>
                 <div class="s-field">
@@ -45,10 +45,18 @@
                                 th:selected="${param.doTuoi != null and param.doTuoi[0] == '' + a}"></option>
                     </select>
                 </div>
+                <div class="s-field" th:if="${genres != null and !#lists.isEmpty(genres)}">
+                    <label for="fGenre">Thể loại</label>
+                    <select class="s-select" id="fGenre" name="theLoai">
+                        <option value="">Mọi thể loại</option>
+                        <option th:each="g : ${genres}" th:value="${g}" th:text="${g}"
+                                th:selected="${param.theLoai != null and param.theLoai[0] == g}"></option>
+                    </select>
+                </div>
                 <div style="display:flex; gap: var(--s-space-2)">
                     <button class="s-btn s-btn--primary" type="submit"><i class="bi bi-search" aria-hidden="true"></i>Lọc</button>
                     <a class="s-btn s-btn--ghost" th:href="@{'/movies/' + ${type}}"
-                       th:if="${param.search != null or param.quocGia != null or param.doTuoi != null}">Bỏ lọc</a>
+                       th:if="${param.search != null or param.quocGia != null or param.doTuoi != null or param.theLoai != null}">Bỏ lọc</a>
                 </div>
             </form>
         </div>
@@ -106,7 +114,7 @@
     <section class="s-section s-section--tight" th:unless="${isSoon}">
         <div class="s-wrap">
             <div class="s-chips s-genrebar" id="genreChips" role="group" aria-label="Lọc theo thể loại"
-                 th:if="${moviePage.totalPages == 1 and moviePage.totalElements > 3}">
+                 th:if="${moviePage.totalPages == 1 and moviePage.totalElements > 3 and param.theLoai == null}">
                 <button class="s-chip" type="button" data-genre="" aria-pressed="true">Tất cả thể loại</button>
             </div>
             <div class="s-grid s-grid--discover" id="movieGrid">
@@ -144,12 +152,12 @@
                 </div>
             </div>
             <nav class="s-pager" aria-label="Phân trang" th:if="${moviePage.totalPages > 1}">
-                <a th:unless="${moviePage.first}" th:href="@{'/movies/' + ${type}(page=${moviePage.number}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi})}" aria-label="Trang trước"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                <a th:unless="${moviePage.first}" th:href="@{'/movies/' + ${type}(page=${moviePage.number}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi}, theLoai=${param.theLoai})}" aria-label="Trang trước"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
                 <span th:if="${moviePage.first}" class="is-off" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
                 <a th:each="i : ${#numbers.sequence(1, moviePage.totalPages)}"
-                   th:href="@{'/movies/' + ${type}(page=${i}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi})}"
+                   th:href="@{'/movies/' + ${type}(page=${i}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi}, theLoai=${param.theLoai})}"
                    th:text="${i}" th:attr="aria-current=${moviePage.number == i - 1} ? 'page' : null">1</a>
-                <a th:unless="${moviePage.last}" th:href="@{'/movies/' + ${type}(page=${moviePage.number + 2}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi})}" aria-label="Trang sau"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <a th:unless="${moviePage.last}" th:href="@{'/movies/' + ${type}(page=${moviePage.number + 2}, search=${param.search}, quocGia=${param.quocGia}, doTuoi=${param.doTuoi}, theLoai=${param.theLoai})}" aria-label="Trang sau"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                 <span th:if="${moviePage.last}" class="is-off" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
             </nav>
         </div>

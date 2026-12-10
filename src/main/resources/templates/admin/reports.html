@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Báo cáo doanh thu - Cinema All Star</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" th:href="@{/css/cms.css}">
+</head>
+<body>
+    <div class="admin-container">
+        <div th:replace="~{admin/sidebar :: sidebar('reports')}"></div>
+        <div class="admin-main">
+            <header th:replace="~{admin/topbar :: topbar('Bán vé', null, null, 'Báo cáo doanh thu', null)}"></header>
+            <div class="container-fluid">
+                <div class="toolbar">
+                    <form th:action="@{/admin/reports}" method="get" class="d-flex flex-wrap gap-2 align-items-end">
+                        <div>
+                            <label class="form-label mb-1" for="rFrom">Từ ngày</label>
+                            <input type="date" class="form-control" id="rFrom" name="from" th:value="${from}">
+                        </div>
+                        <div>
+                            <label class="form-label mb-1" for="rTo">Đến ngày</label>
+                            <input type="date" class="form-control" id="rTo" name="to" th:value="${to}">
+                        </div>
+                        <button type="submit" class="btn btn-dark">Xem báo cáo</button>
+                        <a class="btn btn-outline-secondary" th:href="@{/admin/reports/export(from=${from}, to=${to})}">
+                            <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Tải Excel
+                        </a>
+                    </form>
+                </div>
+
+                <p class="field-hint mb-3">Doanh thu tính theo ngày rạp nhận tiền, chỉ gồm đơn đã thanh toán. Lấp đầy ghế tính theo ngày chiếu.</p>
+
+                <dl class="sum-strip">
+                    <div class="sum"><dt>Doanh thu</dt><dd><strong th:text="${#numbers.formatDecimal(summary.revenue, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong></dd></div>
+                    <div class="sum"><dt>Đơn đã thanh toán</dt><dd><strong th:text="${summary.orders}">0</strong><span th:text="${summary.tickets} + ' vé'">0 vé</span></dd></div>
+                    <div class="sum"><dt>Trung bình mỗi đơn</dt><dd><strong th:text="${#numbers.formatDecimal(summary.avgOrder, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong></dd></div>
+                    <div class="sum"><dt>Đã hoàn tiền</dt><dd><strong th:text="${#numbers.formatDecimal(summary.refundAmount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong><span th:text="${summary.refunds} + ' đơn'">0 đơn</span></dd></div>
+                </dl>
+
+                <div class="row g-4">
+                    <div class="col-xl-6" th:each="tbl : ${ {'movie', 'cinema'} }"
+                         th:with="data=${tbl == 'movie'} ? ${byMovie} : ${byCinema}, title=${tbl == 'movie'} ? 'Theo phim' : 'Theo rạp'">
+                        <h2 class="h6 fw-bold mb-2" th:text="${title}">Theo phim</h2>
+                        <div class="table-container">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-dark"><tr><th class="ps-4" th:text="${tbl == 'movie'} ? 'Phim' : 'Rạp'">Phim</th><th class="text-end">Đơn</th><th class="text-end">Vé</th><th class="text-end pe-4">Doanh thu</th></tr></thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(data)}" class="empty-row"><td colspan="4">Chưa có đơn đã thanh toán trong khoảng này.</td></tr>
+                                    <tr th:each="r : ${data}">
+                                        <td class="ps-4" th:text="${r[0]}">Tên</td>
+                                        <td class="text-end" th:text="${r[1]}">0</td>
+                                        <td class="text-end" th:text="${r[2]}">0</td>
+                                        <td class="text-end pe-4 fw-bold" th:text="${#numbers.formatDecimal(r[3], 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-6">
+                        <h2 class="h6 fw-bold mb-2">Theo ngày nhận tiền</h2>
+                        <div class="table-container">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-dark"><tr><th class="ps-4">Ngày</th><th class="text-end">Đơn</th><th class="text-end">Vé</th><th class="text-end pe-4">Doanh thu</th></tr></thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(byDay)}" class="empty-row"><td colspan="4">Chưa có doanh thu trong khoảng này.</td></tr>
+                                    <tr th:each="r : ${byDay}">
+                                        <td class="ps-4" th:text="${r[0]}">01/12/2026</td>
+                                        <td class="text-end" th:text="${r[1]}">0</td>
+                                        <td class="text-end" th:text="${r[2]}">0</td>
+                                        <td class="text-end pe-4 fw-bold" th:text="${#numbers.formatDecimal(r[3], 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-6">
+                        <h2 class="h6 fw-bold mb-2">Lấp đầy ghế theo phim</h2>
+                        <div class="table-container">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-dark"><tr><th class="ps-4">Phim</th><th class="text-end">Suất</th><th class="text-end">Ghế</th><th class="text-end">Đã bán</th><th class="text-end pe-4">Lấp đầy</th></tr></thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(occupancy)}" class="empty-row"><td colspan="5">Không có suất chiếu trong khoảng này.</td></tr>
+                                    <tr th:each="r : ${occupancy}">
+                                        <td class="ps-4" th:text="${r[0]}">Tên</td>
+                                        <td class="text-end" th:text="${r[1]}">0</td>
+                                        <td class="text-end" th:text="${r[2]}">0</td>
+                                        <td class="text-end" th:text="${r[3]}">0</td>
+                                        <td class="text-end pe-4 fw-bold" th:text="${r[4]} + '%'">0%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

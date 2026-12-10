@@ -42,6 +42,24 @@
         </div>
     </section>
 
+    <!-- ===== Đang xem dở (chỉ khi đã đăng nhập và có phim xem chưa hết) ===== -->
+    <section class="s-wrap s-section--tight" th:if="${continueWatching != null and !#lists.isEmpty(continueWatching)}" aria-labelledby="cwTitle">
+        <div class="s-head" style="margin-bottom: var(--s-space-4)">
+            <h2 class="s-head__title" id="cwTitle">Đang xem dở</h2>
+        </div>
+        <div class="s-cw">
+            <a class="s-cw__item" th:each="c : ${continueWatching}" th:href="@{/watch/{id}(id=${c.id})}"
+               th:attr="aria-label='Xem tiếp ' + ${c.title} + ', còn ' + ${c.left} + ' phút'">
+                <span class="s-cw__media">
+                    <img th:if="${c.poster != null and c.poster != ''}" th:src="${c.poster}" alt="" loading="lazy">
+                    <span class="s-cw__bar" aria-hidden="true"><span th:style="'width:' + ${c.pct} + '%'"></span></span>
+                </span>
+                <span class="s-cw__name" th:text="${c.title}">Tên phim</span>
+                <span class="s-cw__left" th:text="'Còn ' + ${c.left} + ' phút'">Còn 40 phút</span>
+            </a>
+        </div>
+    </section>
+
     <!-- ===== Kho phim ===== -->
     <section class="s-wrap s-section--tight" aria-labelledby="libTitle">
         <div class="s-head" style="margin-bottom: 0">

@@ -17,6 +17,9 @@ import java.time.LocalDate;
 
 @Service
 public class AdminShowtimeService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.example.project_web_cinema.service.AuditService audit;
+
     private final MovieScreeningRepository movieScreeningRepository;
     private final MovieRepository movieRepository;
     private final RoomRepository roomRepository;
@@ -51,6 +54,55 @@ public class AdminShowtimeService {
                 .giaVe(dto.getGiaVe())
                 .build();
         movieScreeningRepository.save(screening);
+        audit.log("THEM_SUAT", "Suất #" + screening.getMaSuatChieu(), describe(dto, movie.getTenPhim()));
+    }
+
+    private static String describe(ShowtimeRequestDTO dto, String film) {
+        return film + ", phòng #" + dto.getMaPhong() + ", " + dto.getGioBatDau() + "-" + dto.getGioKetThuc() + " " + dto.getNgayChieu()
+                + ", " + dto.getGiaVe() + " đ";
+    }
+
+    /**
+     * Tạo nhiều suất một lúc: cùng phim, cùng phòng, mỗi ngày trong khoảng [from, to] tại các giờ bắt đầu cho trước.
+     * Giờ kết thúc = giờ bắt đầu + thời lượng phim + thời gian dọn phòng, làm tròn lên 5 phút.
+     * Từng suất được kiểm tra như khi thêm lẻ; suất không hợp lệ bị bỏ qua và được liệt kê lại.
+     */
+    public java.util.List<String> addBulk(Integer maPhim, Integer maPhong, java.time.LocalDate from, java.time.LocalDate to,
+            java.util.List<java.time.LocalTime> starts, java.math.BigDecimal giaVe, int bufferMinutes) {
+        if (from == null || to == null || to.isBefore(from))
+            throw new RuntimeException("Khoảng ngày không hợp lệ");
+        if (java.time.temporal.ChronoUnit.DAYS.between(from, to) > 30)
+            throw new RuntimeException("Mỗi lần tạo tối đa 31 ngày");
+        if (starts == null || starts.isEmpty() || starts.size() > 12)
+            throw new RuntimeException("Nhập từ 1 đến 12 giờ bắt đầu");
+        if (giaVe == null || giaVe.signum() <= 0)
+            throw new RuntimeException("Giá vé phải lớn hơn 0");
+        Movie movie = movieRepository.findById(maPhim).orElseThrow(() -> new RuntimeException("Phim không tồn tại"));
+        if (movie.getThoiLuong() == null || movie.getThoiLuong() <= 0)
+            throw new RuntimeException("Phim chưa có thời lượng, không tính được giờ kết thúc");
+        int length = movie.getThoiLuong() + Math.max(0, Math.min(bufferMinutes, 60));
+        java.util.List<String> skipped = new java.util.ArrayList<>();
+        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM");
+        for (java.time.LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            for (java.time.LocalTime t : starts.stream().sorted().distinct().toList()) {
+                java.time.LocalTime end = t.plusMinutes(length);
+                int rem = end.getMinute() % 5;
+                if (rem != 0) end = end.plusMinutes(5 - rem);
+                ShowtimeRequestDTO dto = new ShowtimeRequestDTO();
+                dto.setMaPhim(maPhim);
+                dto.setMaPhong(maPhong);
+                dto.setNgayChieu(d);
+                dto.setGioBatDau(t);
+                dto.setGioKetThuc(end.withSecond(0).withNano(0));
+                dto.setGiaVe(giaVe);
+                try {
+                    addShowtime(dto);
+                } catch (RuntimeException e) {
+                    skipped.add(d.atTime(t).format(f) + ": " + e.getMessage());
+                }
+            }
+        }
+        return skipped;
     }
 
     public void updateShowtime(Integer id, ShowtimeRequestDTO dto) {
@@ -64,6 +116,7 @@ public class AdminShowtimeService {
         screening.setGioKetThuc(dto.getGioKetThuc());
         screening.setGiaVe(dto.getGiaVe());
         movieScreeningRepository.save(screening);
+        audit.log("SUA_SUAT", "Suất #" + id, describe(dto, screening.getMovie().getTenPhim()));
     }
 
     public void deleteShowtime(Integer id) {
@@ -75,6 +128,7 @@ public class AdminShowtimeService {
             throw new RuntimeException("Không thể xóa suất chiếu đã có vé được đặt.");
         }
         movieScreeningRepository.deleteById(id);
+        audit.log("XOA_SUAT", "Suất #" + id, null);
     }
 
     public ShowtimeRequestDTO getShowtimeRequestDTO(Integer id) {

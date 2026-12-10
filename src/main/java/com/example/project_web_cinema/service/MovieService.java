@@ -48,12 +48,18 @@ public class MovieService {
     }
 
     public Page<Movie> getMoviesList(TrangThaiPhim trangThai, String search, String quocGia, Integer doTuoi, int page) {
+        return getMoviesList(trangThai, search, quocGia, doTuoi, null, page);
+    }
+
+    /** Lọc phim: tên hoặc đạo diễn (không phân biệt dấu), quốc gia (chứa), độ tuổi, thể loại. */
+    public Page<Movie> getMoviesList(TrangThaiPhim trangThai, String search, String quocGia, Integer doTuoi,
+            String theLoai, int page) {
         List<Movie> rawMovies = movieRepository.findByTrangThai(trangThai);
         List<Movie> filtered = rawMovies.stream()
-                .filter(m -> search == null || search.trim().isEmpty()
-                        || m.getTenPhim().toLowerCase().contains(search.toLowerCase()))
-                .filter(m -> quocGia == null || quocGia.trim().isEmpty()
-                        || (m.getQuocGia() != null && m.getQuocGia().equalsIgnoreCase(quocGia)))
+                .filter(m -> com.example.project_web_cinema.util.TextSearch.matches(search, m.getTenPhim(), m.getDaoDien()))
+                .filter(m -> com.example.project_web_cinema.util.TextSearch.matches(quocGia, m.getQuocGia()))
+                .filter(m -> theLoai == null || theLoai.isBlank() || (m.getDsTheLoai() != null
+                        && m.getDsTheLoai().stream().anyMatch(c -> theLoai.equals(c.getTenLoai()))))
                 .filter(m -> doTuoi == null || m.getDoTuoi() == null || m.getDoTuoi().equals(doTuoi))
                 .collect(Collectors.toList());
         // Phim sắp chiếu hiển thị theo dòng thời gian: ngày khởi chiếu gần nhất trước, chưa có ngày xếp cuối
@@ -67,6 +73,28 @@ public class MovieService {
         int end = Math.min(start + pageSize, filtered.size());
         List<Movie> pageContent = start <= end ? filtered.subList(start, end) : new ArrayList<>();
         return new PageImpl<>(pageContent, PageRequest.of(page - 1, pageSize), filtered.size());
+    }
+
+    /** Các thể loại có trong danh sách phim của một trạng thái (cho ô lọc thể loại). */
+    public List<String> getGenres(TrangThaiPhim trangThai) {
+        return movieRepository.findByTrangThai(trangThai).stream()
+                .filter(m -> m.getDsTheLoai() != null)
+                .flatMap(m -> m.getDsTheLoai().stream().map(c -> c.getTenLoai()))
+                .filter(java.util.Objects::nonNull).distinct().sorted().toList();
+    }
+
+    /** Tìm phim trên toàn bộ kho (trừ phim ngừng chiếu), nhóm theo trạng thái. */
+    public Map<TrangThaiPhim, List<Movie>> searchAll(String query, String theLoai) {
+        Map<TrangThaiPhim, List<Movie>> out = new java.util.LinkedHashMap<>();
+        for (TrangThaiPhim st : List.of(TrangThaiPhim.DangChieu, TrangThaiPhim.SapChieu, TrangThaiPhim.Online)) {
+            List<Movie> found = movieRepository.findByTrangThai(st).stream()
+                    .filter(m -> com.example.project_web_cinema.util.TextSearch.matches(query, m.getTenPhim(), m.getDaoDien(), m.getQuocGia()))
+                    .filter(m -> theLoai == null || theLoai.isBlank() || (m.getDsTheLoai() != null
+                            && m.getDsTheLoai().stream().anyMatch(c -> theLoai.equals(c.getTenLoai()))))
+                    .toList();
+            if (!found.isEmpty()) out.put(st, found);
+        }
+        return out;
     }
 
     public Map<LocalDate, List<MovieScreening>> getGroupedShowtimes(Integer maPhim) {

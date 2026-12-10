@@ -38,6 +38,7 @@
                 </div>
                 <!-- Tổng chi tiêu và tiến độ lên hạng (tính trên các đơn đã thanh toán) -->
                 <div class="s-tier" th:if="${spend != null}">
+                    <p class="s-tier__spend" th:if="${tierPct != null and tierPct > 0}" th:text="'Mỗi đơn được giảm ' + ${tierPct} + '% theo hạng'">Giảm 5%</p>
                     <p class="s-tier__spend">Đã chi tiêu <strong th:text="${#numbers.formatDecimal(spend, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong></p>
                     <th:block th:if="${nextTier != null}">
                         <div class="s-tier__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"

@@ -16,9 +16,12 @@ public class MovieController {
     private final MovieRepository movieRepository;
     private final VideoRepository videoRepository;
     private final com.example.project_web_cinema.service.ReviewService reviewService;
+    private final com.example.project_web_cinema.service.WatchProgressService watchProgressService;
 
     public MovieController(MovieRepository movieRepository, VideoRepository videoRepository,
-            com.example.project_web_cinema.service.ReviewService reviewService) {
+            com.example.project_web_cinema.service.ReviewService reviewService,
+            com.example.project_web_cinema.service.WatchProgressService watchProgressService) {
+        this.watchProgressService = watchProgressService;
         this.movieRepository = movieRepository;
         this.videoRepository = videoRepository;
         this.reviewService = reviewService;
@@ -26,8 +29,11 @@ public class MovieController {
 
     // Trang danh sách Phim Online
     @GetMapping("/phim-online")
-    public String onlineMovies(Model model) {
+    public String onlineMovies(Model model, org.springframework.security.core.Authentication auth) {
         model.addAttribute("movies", movieRepository.findByTrangThai(TrangThaiPhim.Online));
+        if (auth != null && auth.isAuthenticated()) {
+            model.addAttribute("continueWatching", watchProgressService.inProgress(auth.getName(), 8));
+        }
         return "user/online_movies";
     }
 
@@ -44,6 +50,7 @@ public class MovieController {
         // Ghi nhận đã xem để mở quyền đánh giá phim
         if (auth != null && auth.isAuthenticated()) {
             try { reviewService.recordWatch(auth.getName(), id); } catch (Exception ignored) { }
+            model.addAttribute("resumeAt", watchProgressService.resumeAt(auth.getName(), id));
         }
 
         // Lấy danh sách link Video theo ID Phim (Lấy từ DB thông qua VideoRepository)

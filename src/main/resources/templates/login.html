@@ -41,6 +41,9 @@
             <div th:if="${param.success}" class="alert alert-success" role="status">
                 Đã tạo tài khoản. Đăng nhập để bắt đầu.
             </div>
+            <div th:if="${param.reset}" class="alert alert-success" role="status">
+                Đã đổi mật khẩu. Đăng nhập bằng mật khẩu mới.
+            </div>
             <div th:if="${param.logout}" class="alert alert-success" role="status">
                 Bạn đã đăng xuất.
             </div>
@@ -64,6 +67,7 @@
                         <input type="checkbox" class="form-check-input" id="rememberMe" name="remember-me">
                         <label class="form-check-label" for="rememberMe">Ghi nhớ đăng nhập</label>
                     </div>
+                    <a th:href="@{/forgot-password}">Quên mật khẩu?</a>
                 </div>
                 <button type="submit" class="btn btn-primary auth-submit" id="loginSubmit">Đăng nhập</button>
                 <p class="auth-switch">

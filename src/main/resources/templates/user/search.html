@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tìm phim - Cinema All Star</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body class="site">
+<header th:replace="~{user/fragments/site :: nav('')}"></header>
+
+<main id="main">
+    <section class="s-pagehead">
+        <div class="s-wrap">
+            <h1 class="s-display s-h2">Tìm phim</h1>
+            <p class="s-lede">Tìm trong phim đang chiếu, sắp chiếu và phim online. Gõ có dấu hay không dấu đều được.</p>
+
+            <form class="s-filter" th:action="@{/search}" method="get" role="search">
+                <div class="s-field" style="flex: 2">
+                    <label for="sq">Tên phim, đạo diễn hoặc quốc gia</label>
+                    <input class="s-input" id="sq" type="search" name="q" th:value="${q}" placeholder="Ví dụ: nha ba nu" autofocus>
+                </div>
+                <div class="s-field">
+                    <label for="sg">Thể loại</label>
+                    <select class="s-select" id="sg" name="theLoai">
+                        <option value="">Mọi thể loại</option>
+                        <option th:each="g : ${genres}" th:value="${g}" th:text="${g}" th:selected="${theLoai == g}"></option>
+                    </select>
+                </div>
+                <div style="display:flex; gap: var(--s-space-2)">
+                    <button class="s-btn s-btn--primary" type="submit"><i class="bi bi-search" aria-hidden="true"></i>Tìm</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="s-section s-section--tight">
+        <div class="s-wrap">
+            <div class="s-empty" th:if="${hasQuery and #maps.isEmpty(results)}">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <strong>Không tìm thấy phim phù hợp</strong>
+                <span>Thử từ khoá ngắn hơn, hoặc bỏ lọc thể loại.</span>
+            </div>
+
+            <th:block th:each="group : ${results}">
+                <h2 class="s-head__title s-searchgroup"
+                    th:text="${group.key.name() == 'DangChieu'} ? 'Đang chiếu' : (${group.key.name() == 'SapChieu'} ? 'Sắp chiếu' : 'Phim online')">Đang chiếu</h2>
+                <div class="s-grid s-grid--discover">
+                    <article class="s-card" th:each="m : ${group.value}">
+                        <a class="s-card__frame" th:href="@{'/movies/detail/' + ${m.maPhim}}" th:attr="aria-label='Chi tiết ' + ${m.tenPhim}">
+                            <img th:if="${m.poster != null and m.poster != ''}" th:src="${m.poster}" alt="" loading="lazy">
+                            <span class="s-noimg" th:unless="${m.poster != null and m.poster != ''}"><i class="bi bi-film" aria-hidden="true"></i></span>
+                            <span class="s-card__corner"><span class="s-tag s-tag--age" th:text="${m.doTuoi != null and m.doTuoi > 0} ? 'T' + ${m.doTuoi} : 'P'">P</span></span>
+                        </a>
+                        <a class="s-card__title" th:href="@{'/movies/detail/' + ${m.maPhim}}" th:text="${m.tenPhim}">Tên phim</a>
+                        <span class="s-card__genre" th:if="${m.dsTheLoai != null and !#lists.isEmpty(m.dsTheLoai)}"
+                              th:text="${#strings.listJoin(m.dsTheLoai.![tenLoai], ', ')}">Hài</span>
+                        <div class="s-card__actions">
+                            <a th:if="${m.trangThai.name() == 'DangChieu'}" class="s-btn s-btn--primary s-btn--sm" th:href="@{'/movies/detail/' + ${m.maPhim} + '#booking'}">Đặt vé</a>
+                            <a th:if="${m.trangThai.name() == 'Online'}" class="s-btn s-btn--primary s-btn--sm" th:href="@{'/watch/' + ${m.maPhim}}">Xem ngay</a>
+                            <a class="s-btn s-btn--ghost s-btn--sm" th:href="@{'/movies/detail/' + ${m.maPhim}}">Chi tiết</a>
+                        </div>
+                    </article>
+                </div>
+            </th:block>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{user/fragments/site :: footer}"></footer>
+<script th:replace="~{user/fragments/site :: scripts}"></script>
+</body>
+</html>

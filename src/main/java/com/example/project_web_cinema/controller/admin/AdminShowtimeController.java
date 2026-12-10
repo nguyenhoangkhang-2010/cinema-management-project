@@ -17,6 +17,9 @@ import java.time.LocalDate;
 @Controller
 @RequestMapping("/admin/showtimes")
 public class AdminShowtimeController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.example.project_web_cinema.service.AuditService audit;
+
     private final AdminShowtimeService showtimeService;
     private final MovieRepository movieRepository;
     private final RoomRepository roomRepository;
@@ -63,6 +66,39 @@ public class AdminShowtimeController {
                 redirectAttributes.addFlashAttribute("success", "Thêm suất chiếu thành công!");
             }
         } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/showtimes";
+    }
+
+    @PostMapping("/bulk")
+    public String bulk(@RequestParam Integer maPhim, @RequestParam Integer maPhong,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate tuNgay,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate denNgay,
+            @RequestParam String cacGio, @RequestParam java.math.BigDecimal giaVe,
+            @RequestParam(defaultValue = "15") int donPhong, RedirectAttributes redirectAttributes) {
+        try {
+            java.util.List<java.time.LocalTime> starts = new java.util.ArrayList<>();
+            for (String part : cacGio.split("[,;\\s]+")) {
+                if (part.isBlank()) continue;
+                try {
+                    starts.add(java.time.LocalTime.parse(part.trim().length() == 4 ? "0" + part.trim() : part.trim()));
+                } catch (java.time.format.DateTimeParseException e) {
+                    throw new RuntimeException("Giờ \"" + part.trim() + "\" không đúng dạng HH:mm");
+                }
+            }
+            long days = java.time.temporal.ChronoUnit.DAYS.between(tuNgay, denNgay) + 1;
+            java.util.List<String> skipped = showtimeService.addBulk(maPhim, maPhong, tuNgay, denNgay, starts, giaVe, donPhong);
+            long created = days * starts.stream().distinct().count() - skipped.size();
+            redirectAttributes.addFlashAttribute("success", "Đã tạo " + created + " suất chiếu.");
+            audit.log("THEM_SUAT_HANG_LOAT", "Phim #" + maPhim + ", phòng #" + maPhong,
+                    tuNgay + " đến " + denNgay + " lúc " + cacGio + ": tạo " + created + ", bỏ qua " + skipped.size());
+            if (!skipped.isEmpty()) {
+                redirectAttributes.addFlashAttribute("error", "Bỏ qua " + skipped.size() + " suất: "
+                        + String.join("; ", skipped.subList(0, Math.min(5, skipped.size())))
+                        + (skipped.size() > 5 ? "; …" : ""));
+            }
+        } catch (RuntimeException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/admin/showtimes";

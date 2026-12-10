@@ -96,8 +96,9 @@
                     </li>
                 </ul>
                 <div class="s-receipt__sum">
-                    <div><span>Tạm tính</span><span th:text="${#numbers.formatDecimal(checkout.totalPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span></div>
-                    <div><span>Ưu đãi</span><span id="discountAmount">- 0 đ</span></div>
+                    <div><span>Tạm tính</span><span th:text="${#numbers.formatDecimal(checkout.seatsTotal != null ? checkout.seatsTotal : checkout.totalPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span></div>
+                    <div th:if="${checkout.tierName != null}"><span th:text="'Ưu đãi hạng ' + ${checkout.tierName}">Ưu đãi hạng</span><span th:text="'- ' + ${#numbers.formatDecimal(checkout.tierDiscount, 0, 'POINT', 0, 'COMMA')} + ' đ'">- 0 đ</span></div>
+                    <div><span>Khuyến mãi</span><span id="discountAmount">- 0 đ</span></div>
                     <input type="hidden" id="originalTotal" th:value="${checkout.totalPrice}">
                 </div>
                 <div class="s-order__total">

@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class AdminPaymentService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.example.project_web_cinema.service.AuditService audit;
+
     private final PayRepository payRepository;
 
     @jakarta.persistence.PersistenceContext
@@ -17,10 +20,13 @@ public class AdminPaymentService {
 
     private final com.example.project_web_cinema.service.NotificationService notificationService;
     private final com.example.project_web_cinema.service.MembershipService membershipService;
+    private final com.example.project_web_cinema.service.TicketMailService ticketMailService;
 
     public AdminPaymentService(PayRepository payRepository,
             com.example.project_web_cinema.service.NotificationService notificationService,
-            com.example.project_web_cinema.service.MembershipService membershipService) {
+            com.example.project_web_cinema.service.MembershipService membershipService,
+            com.example.project_web_cinema.service.TicketMailService ticketMailService) {
+        this.ticketMailService = ticketMailService;
         this.payRepository = payRepository;
         this.notificationService = notificationService;
         this.membershipService = membershipService;
@@ -75,6 +81,9 @@ public class AdminPaymentService {
 
         String oldNote = booking.getGhiChu();
         booking.setGhiChu(oldNote == null || oldNote.isBlank() ? note : oldNote + "; " + note);
+        audit.logAs(adminEmail, "HOAN_TIEN", "Đơn #" + bookingId,
+                "Giao dịch #" + paymentId + ", " + Math.round(pay.getSoTien() == null ? 0 : pay.getSoTien().doubleValue()) + " đ"
+                        + (seatList.isEmpty() ? "" : ", ghế " + seatList));
         booking.setTrangThaiDatVe(com.example.project_web_cinema.entity.booktickets.TrangThaiDatVe.Huy);
         em.merge(booking);
         em.flush();
@@ -116,11 +125,16 @@ public class AdminPaymentService {
         }
         em.createNativeQuery("UPDATE THANHTOAN SET TrangThai = 'ThanhCong', NgayThanhToan = NOW() WHERE MaThanhToan = ?")
                 .setParameter(1, paymentId).executeUpdate();
+        audit.logAs(adminEmail, "XAC_NHAN_TIEN", "Đơn #" + bookingId,
+                "Giao dịch #" + paymentId + ", " + Math.round(pay.getSoTien() == null ? 0 : pay.getSoTien().doubleValue()) + " đ, "
+                        + (pay.getPhuongThuc() != null ? pay.getPhuongThuc().name() : ""));
         notificationService.notifyBookingOwner(bookingId, "ThanhToan", "Đơn #" + bookingId + " đã thanh toán",
                 "Rạp đã nhận tiền, vé đã có hiệu lực. Xuất trình mã QR khi vào phòng chiếu.",
                 "/payment/success?orderId=" + bookingId);
         // Chi tiêu tăng: có thể lên hạng
         membershipService.recalcForBooking(bookingId, false);
+        // Gửi vé điện tử qua email (nếu đã cấu hình SMTP)
+        ticketMailService.sendTicket(bookingId);
     }
 
     public Pay findPayment(Integer paymentId) {
@@ -155,6 +169,7 @@ public class AdminPaymentService {
                         + "WHERE MaDatVe = ? AND TrangThai = 'ChoThanhToan'")
                 .setParameter(1, note).setParameter(2, bookingId).executeUpdate();
         if (n != 1) return false;
+        audit.log("HUY_DON", "Đơn #" + bookingId, note);
         em.createNativeQuery("UPDATE THANHTOAN SET TrangThai = 'ThatBai' WHERE MaDatVe = ? AND TrangThai = 'DangXuLy'")
                 .setParameter(1, bookingId).executeUpdate();
         em.createNativeQuery("DELETE FROM VE WHERE MaDatVe = ?").setParameter(1, bookingId).executeUpdate();

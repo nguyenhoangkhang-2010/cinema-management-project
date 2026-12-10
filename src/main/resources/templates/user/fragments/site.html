@@ -57,6 +57,7 @@
             </nav>
 
             <div class="s-account">
+                <a class="s-bell__btn s-searchbtn" th:href="@{/search}" aria-label="Tìm phim"><i class="bi bi-search" aria-hidden="true"></i></a>
                 <th:block sec:authorize="!isAuthenticated()">
                     <a class="s-btn s-btn--ghost s-btn--sm" th:href="@{/login}">Đăng nhập</a>
                     <a class="s-btn s-btn--primary s-btn--sm" th:href="@{/register}">Đăng ký</a>
@@ -98,6 +99,7 @@
                         <a class="s-acct__item" th:href="@{/user/history}"><i class="bi bi-ticket-perforated" aria-hidden="true"></i>Lịch sử đặt vé</a>
                         <a class="s-acct__item" th:href="@{/notifications}"><i class="bi bi-bell" aria-hidden="true"></i>Thông báo</a>
                         <a class="s-acct__item" th:href="@{/profile#secTitle}"><i class="bi bi-shield-lock" aria-hidden="true"></i>Đổi mật khẩu</a>
+                        <a class="s-acct__item" th:href="@{/admin/tickets/verify}" sec:authorize="hasRole('NhanVien')"><i class="bi bi-qr-code-scan" aria-hidden="true"></i>Soát vé</a>
                         <a class="s-acct__item" th:href="@{/admin/dashboard}" sec:authorize="hasRole('Admin')"><i class="bi bi-speedometer2" aria-hidden="true"></i>Trang quản trị</a>
                         <form th:action="@{/logout}" method="post">
                             <button type="submit" class="s-acct__item s-acct__item--out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Đăng xuất</button>
@@ -156,7 +158,6 @@
         // Thông báo: đếm chưa đọc khi tải trang và mỗi phút; danh sách vẽ lại khi mở chuông
         var bell = document.getElementById('bellMenu');
         if (bell) {
-            var ICON = { DatVe: 'bi-ticket-perforated', ThanhToan: 'bi-check2-circle', Huy: 'bi-x-circle', HoanTien: 'bi-arrow-counterclockwise', SoatVe: 'bi-door-open', HangThanhVien: 'bi-award' };
             var list = document.getElementById('bellList');
             var bellBtn = bell.querySelector('.s-bell__btn');
             function paint(data) {
@@ -176,7 +177,7 @@
                     var a = document.createElement('a');
                     a.className = 's-acct__item s-bell__item' + (it.read ? '' : ' is-unread');
                     a.href = '/notifications/' + it.id + '/open';
-                    var i = document.createElement('i'); i.className = 'bi ' + (ICON[it.type] || 'bi-bell'); i.setAttribute('aria-hidden', 'true');
+                    var i = document.createElement('i'); i.className = 'bi ' + (it.icon || 'bi-bell'); i.setAttribute('aria-hidden', 'true');
                     var box = document.createElement('span'); box.className = 's-bell__text';
                     var t = document.createElement('strong'); t.textContent = it.title;
                     var b = document.createElement('span'); b.textContent = it.body || '';

@@ -50,6 +50,10 @@ public class BookTickets {
     @Column(name = "NgayCheckIn")
     private LocalDateTime ngayCheckIn;
 
+    // Thời điểm đã gửi nhắc lịch chiếu (để không nhắc hai lần)
+    @Column(name = "NgayNhacLich")
+    private LocalDateTime ngayNhacLich;
+
     @OneToMany(mappedBy = "bookTickets", cascade = CascadeType.ALL)
     private List<Tickets> dsVe;
 

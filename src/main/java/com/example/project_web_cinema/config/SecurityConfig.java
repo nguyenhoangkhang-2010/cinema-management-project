@@ -43,9 +43,14 @@ public class SecurityConfig {
         http
                 // 1. CSRF ĐƯỢC BẬT (mặc định của Spring Security).
                 // Form dùng th:action tự chèn token; JS gửi token qua /js/csrf.js (postTo, csrfHeaders).
+                // Riêng webhook ngân hàng do máy chủ bên ngoài gọi: không có phiên đăng nhập, xác thực bằng API key.
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/payments/bank-webhook"))
 
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/register", "/login", "/css/**", "/js/**", "/images/**").permitAll()
+                        .requestMatchers("/", "/register", "/login", "/forgot-password", "/reset-password", "/css/**", "/js/**", "/images/**").permitAll()
+                        .requestMatchers("/api/payments/bank-webhook").permitAll()
+                        // Nhân viên soát vé chỉ vào được trang soát vé
+                        .requestMatchers("/admin/tickets/**").hasAnyRole("Admin", "NhanVien")
                         .requestMatchers("/admin/**").hasRole("Admin")
                         .anyRequest().authenticated())
 
@@ -59,8 +64,13 @@ public class SecurityConfig {
                             boolean isAdmin = authorities.stream()
                                     .anyMatch(a -> a.getAuthority().equals("ROLE_Admin"));
 
+                            boolean isStaff = authorities.stream()
+                                    .anyMatch(a -> a.getAuthority().equals("ROLE_NhanVien"));
+
                             if (isAdmin) {
                                 response.sendRedirect("/admin/movies");
+                            } else if (isStaff) {
+                                response.sendRedirect("/admin/tickets/verify");
                             } else {
                                 response.sendRedirect("/");
                             }

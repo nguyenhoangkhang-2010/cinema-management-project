@@ -21,6 +21,10 @@ public class CheckoutSessionDTO {
     private String showTime;
     private String showDate;
     private Double totalPrice;
+    // Tổng giá ghế trước ưu đãi hạng; tiền giảm theo hạng thành viên và tên hạng
+    private Double seatsTotal;
+    private Double tierDiscount;
+    private String tierName;
     private List<SeatDetailDTO> selectedSeats;
 
     @Data

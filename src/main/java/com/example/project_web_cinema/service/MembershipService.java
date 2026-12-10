@@ -26,13 +26,19 @@ public class MembershipService {
     private final long vipThreshold;
     private final long vipProThreshold;
     private final NotificationService notificationService;
+    private final int vipDiscount;
+    private final int vipProDiscount;
 
     @PersistenceContext
     private EntityManager em;
 
     public MembershipService(@Value("${app.member.vip-threshold:1000000}") long vipThreshold,
             @Value("${app.member.vip-pro-threshold:3000000}") long vipProThreshold,
+            @Value("${app.member.vip-discount:5}") int vipDiscount,
+            @Value("${app.member.vip-pro-discount:10}") int vipProDiscount,
             NotificationService notificationService) {
+        this.vipDiscount = vipDiscount;
+        this.vipProDiscount = vipProDiscount;
         this.vipThreshold = vipThreshold;
         this.vipProThreshold = vipProThreshold;
         this.notificationService = notificationService;
@@ -40,6 +46,18 @@ public class MembershipService {
 
     public long getVipThreshold() { return vipThreshold; }
     public long getVipProThreshold() { return vipProThreshold; }
+
+    /** Phần trăm giảm tự động theo hạng. */
+    public int discountPercent(LoaiTaiKhoan t) {
+        if (t == LoaiTaiKhoan.VIP_Pro) return vipProDiscount;
+        if (t == LoaiTaiKhoan.VIP) return vipDiscount;
+        return 0;
+    }
+
+    /** Tiền giảm theo hạng của tài khoản cho một tổng tiền. */
+    public long tierDiscount(LoaiTaiKhoan t, double amount) {
+        return Math.round(amount * discountPercent(t) / 100.0);
+    }
 
     public LoaiTaiKhoan tierFor(long spend) {
         if (spend >= vipProThreshold) return LoaiTaiKhoan.VIP_Pro;

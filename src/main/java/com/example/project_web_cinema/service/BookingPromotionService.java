@@ -20,6 +20,12 @@ public class BookingPromotionService {
     private NotificationService notificationService;
 
     @Autowired
+    private SeatHoldService seatHoldService;
+
+    @Autowired
+    private MembershipService membershipService;
+
+    @Autowired
     private BookingPromotionRepository promotionRepository;
 
     @Autowired
@@ -56,10 +62,15 @@ public class BookingPromotionService {
         Integer showtimeId = checkout.getShowtimeId();
         List<Integer> seatIds = checkout.getSelectedSeatIds();
         bookingService.validateSeats(showtimeId, seatIds);
+        seatHoldService.assertFree(showtimeId, seatIds, userEmail);
 
         // Tính lại giá từ DB
         CheckoutDTO fresh = checkoutService.getCheckoutData(showtimeId, seatIds);
         double total = fresh.getTotalPrice() != null ? fresh.getTotalPrice() : 0.0;
+        // Ưu đãi hạng thành viên (tính lại từ hạng hiện tại trong DB), trừ trước khuyến mãi
+        if (account.getLoaiTaiKhoan() != null) {
+            total -= membershipService.tierDiscount(account.getLoaiTaiKhoan(), total);
+        }
 
         if (promoId != null) {
             LoaiTaiKhoan userType = account.getLoaiTaiKhoan() != null ? account.getLoaiTaiKhoan()
@@ -92,6 +103,8 @@ public class BookingPromotionService {
                     "/payment/success?orderId=" + maDatVe);
         }
 
+        // Ghế giờ đã nằm trong đơn, không cần giữ tạm nữa
+        seatHoldService.releaseAll(showtimeId, seatIds, userEmail);
         return maDatVe;
     }
 }

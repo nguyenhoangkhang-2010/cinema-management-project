@@ -37,7 +37,7 @@
                 <a class="s-note" th:each="n : ${items}" th:href="@{/notifications/{id}/open(id=${n.id})}"
                    th:classappend="${!n.read} ? 'is-unread'">
                     <i class="bi" aria-hidden="true"
-                       th:classappend="${n.type == 'DatVe'} ? 'bi-ticket-perforated' : (${n.type == 'ThanhToan'} ? 'bi-check2-circle' : (${n.type == 'Huy'} ? 'bi-x-circle' : (${n.type == 'HoanTien'} ? 'bi-arrow-counterclockwise' : (${n.type == 'SoatVe'} ? 'bi-door-open' : (${n.type == 'HangThanhVien'} ? 'bi-award' : 'bi-bell')))))"></i>
+                       th:classappend="${n.icon}"></i>
                     <div>
                         <p class="s-note__title"><span class="s-sr" th:if="${!n.read}">Chưa đọc. </span><th:block th:text="${n.title}">Tiêu đề</th:block></p>
                         <p class="s-note__body" th:if="${n.body != null}" th:text="${n.body}">Nội dung</p>

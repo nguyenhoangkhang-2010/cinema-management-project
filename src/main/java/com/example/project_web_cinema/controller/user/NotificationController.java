@@ -25,6 +25,12 @@ public class NotificationController {
 
     private final NotificationService notificationService;
 
+    // Biểu tượng theo loại thông báo (dùng chung cho trang danh sách và chuông)
+    private static final Map<String, String> ICONS = Map.of(
+            "DatVe", "bi-ticket-perforated", "ThanhToan", "bi-check2-circle", "Huy", "bi-x-circle",
+            "HoanTien", "bi-arrow-counterclockwise", "SoatVe", "bi-door-open",
+            "HangThanhVien", "bi-award", "NhacLich", "bi-alarm");
+
     @GetMapping("/notifications")
     public String page(@RequestParam(defaultValue = "1") int page, Authentication auth, Model model) {
         Page<Notification> list = notificationService.list(auth.getName(), page - 1, 20);
@@ -61,6 +67,7 @@ public class NotificationController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", n.getMaThongBao());
         m.put("type", n.getLoai());
+        m.put("icon", ICONS.getOrDefault(n.getLoai(), "bi-bell"));
         m.put("title", n.getTieuDe());
         m.put("body", n.getNoiDung());
         m.put("read", n.isDaDoc());

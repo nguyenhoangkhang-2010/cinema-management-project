@@ -59,7 +59,7 @@
                                     <td class="fw-semibold" th:text="${u.hoTen}">Họ Tên</td>
                                     <td th:text="${u.email}">Email</td>
                                     <td th:text="${u.soDienThoai}">SĐT</td>
-                                    <td><span class="badge" th:classappend="${u.vaiTro != null and u.vaiTro.toUpperCase().contains('ADMIN') ? 'chip-accent' : 'chip-idle'}" th:text="${u.vaiTro}">User</span></td>
+                                    <td><span class="badge" th:classappend="${u.vaiTro != null and u.vaiTro.toUpperCase().contains('ADMIN') ? 'chip-accent' : 'chip-idle'}" th:text="${u.vaiTro == 'NhanVien'} ? 'Nhân viên' : ${u.vaiTro}">User</span></td>
                                     <td th:text="${u.loaiTaiKhoan == 'VIP_Pro' ? 'VIP Pro' : (u.loaiTaiKhoan == 'Thuong' ? 'Thường' : u.loaiTaiKhoan)}">Thường</td>
                                     <td>
                                         <span class="badge" th:classappend="${u.trangThai == 'HoatDong' ? 'chip-ok' : 'chip-bad'}" th:text="${u.trangThai == 'HoatDong' ? 'Hoạt động' : (u.trangThai == 'Khoa' ? 'Đã khóa' : u.trangThai)}">Trạng thái</span>
@@ -106,6 +106,7 @@
                             <label class="form-label fw-bold">Vai trò <span class="text-danger">*</span></label>
                             <select class="form-select" id="roleSelect" name="role" required>
                                 <option value="User">Người dùng (User)</option>
+                                <option value="NhanVien">Nhân viên soát vé</option>
                                 <option value="Admin">Quản trị viên (Admin)</option>
                             </select>
                         </div>
@@ -125,11 +126,7 @@
             document.getElementById('roleEmail').value = email;
             document.getElementById('roleEmailDisplay').innerText = email;
             const select = document.getElementById('roleSelect');
-            if (currentRole && currentRole.toUpperCase().includes('ADMIN')) {
-                select.value = 'Admin';
-            } else {
-                select.value = 'User';
-            }
+            select.value = ['Admin', 'NhanVien', 'User'].indexOf(currentRole) > -1 ? currentRole : 'User';
             new bootstrap.Modal(document.getElementById('roleModal')).show();
         }
     </script>

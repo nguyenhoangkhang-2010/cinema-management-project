@@ -28,6 +28,7 @@ public class AdminTicketController {
     private final TicketRepository ticketRepository;
     private final com.example.project_web_cinema.service.admin.AdminPaymentService adminPaymentService;
     private final com.example.project_web_cinema.service.NotificationService notificationService;
+    private final com.example.project_web_cinema.service.AuditService audit;
 
     @GetMapping("/verify")
     public String verify(@RequestParam(name = "t", required = false) String token, Model model) {
@@ -77,6 +78,7 @@ public class AdminTicketController {
             ra.addFlashAttribute("error", "Mã vé không hợp lệ.");
         } else if (ticketRepository.checkIn(id) == 1) {
             ra.addFlashAttribute("success", "Đã soát vé đơn #" + id + ". Mời khách vào phòng chiếu.");
+            audit.log("SOAT_VE", "Đơn #" + id, null);
             notificationService.notifyBookingOwner(id, "SoatVe", "Đã soát vé đơn #" + id,
                     "Vé đã được dùng để vào phòng chiếu. Chúc bạn xem phim vui vẻ.", "/user/history");
         } else {

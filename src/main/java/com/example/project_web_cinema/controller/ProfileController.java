@@ -65,6 +65,10 @@ public class ProfileController {
             // Tổng chi tiêu và mốc hạng tiếp theo cho thẻ thành viên
             long spend = membershipService.totalSpendByEmail(currentEmail);
             model.addAttribute("spend", spend);
+            try {
+                model.addAttribute("tierPct", membershipService.discountPercent(
+                        com.example.project_web_cinema.entity.account.LoaiTaiKhoan.valueOf(userProfile.getLoaiTaiKhoan())));
+            } catch (Exception ignored) { }
             if (spend < membershipService.getVipThreshold()) {
                 model.addAttribute("nextTier", "VIP");
                 model.addAttribute("nextNeed", membershipService.getVipThreshold() - spend);

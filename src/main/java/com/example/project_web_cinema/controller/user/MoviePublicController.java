@@ -23,6 +23,7 @@ public class MoviePublicController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String quocGia,
             @RequestParam(required = false) Integer doTuoi,
+            @RequestParam(required = false) String theLoai,
             @RequestParam(defaultValue = "1") int page, Model model) {
         TrangThaiPhim trangThai = switch (type) {
             case "coming-soon" -> TrangThaiPhim.SapChieu;
@@ -30,7 +31,8 @@ public class MoviePublicController {
             default -> TrangThaiPhim.DangChieu;
         };
 
-        Page<Movie> moviePage = movieService.getMoviesList(trangThai, search, quocGia, doTuoi, page);
+        Page<Movie> moviePage = movieService.getMoviesList(trangThai, search, quocGia, doTuoi, theLoai, page);
+        model.addAttribute("genres", movieService.getGenres(trangThai));
 
         model.addAttribute("moviePage", moviePage);
         model.addAttribute("type", type);

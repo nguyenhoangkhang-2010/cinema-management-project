@@ -6,7 +6,7 @@
         <input type="checkbox" id="sbToggle" class="sb-toggle-input" aria-controls="sbNav">
 
         <div class="sb-head">
-            <a th:href="@{/admin/dashboard}" class="sb-brand">
+            <a th:href="${#authorization.expression('hasRole(''Admin'')')} ? @{/admin/dashboard} : @{/admin/tickets/verify}" class="sb-brand">
                 <span class="sb-mark" aria-hidden="true"><i class="bi bi-film"></i></span>
                 <span>Cinema All Star<small>Quản trị</small></span>
             </a>
@@ -14,13 +14,20 @@
         </div>
 
         <nav class="sb-nav" id="sbNav">
-            <div class="sb-group">
+            <!-- Nhân viên soát vé chỉ thấy mục Soát vé -->
+            <div class="sb-group" sec:authorize="hasRole('NhanVien')">
+                <p class="sb-group-title">Tại rạp</p>
+                <ul class="sb-list">
+                    <li><a th:href="@{/admin/tickets/verify}" class="sb-link" th:attr="aria-current=${activeMenu == 'tickets'} ? 'page' : null"><i class="bi bi-qr-code-scan" aria-hidden="true"></i>Soát vé</a></li>
+                </ul>
+            </div>
+            <div class="sb-group" sec:authorize="hasRole('Admin')">
                 <ul class="sb-list">
                     <li><a th:href="@{/admin/dashboard}" class="sb-link" th:attr="aria-current=${activeMenu == 'dashboard'} ? 'page' : null"><i class="bi bi-grid-1x2" aria-hidden="true"></i>Tổng quan</a></li>
                 </ul>
             </div>
 
-            <div class="sb-group">
+            <div class="sb-group" sec:authorize="hasRole('Admin')">
                 <p class="sb-group-title">Nội dung chiếu</p>
                 <ul class="sb-list">
                     <li><a th:href="@{/admin/movies}" class="sb-link" th:attr="aria-current=${activeMenu == 'movies'} ? 'page' : null"><i class="bi bi-film" aria-hidden="true"></i>Phim</a></li>
@@ -29,7 +36,7 @@
                 </ul>
             </div>
 
-            <div class="sb-group">
+            <div class="sb-group" sec:authorize="hasRole('Admin')">
                 <p class="sb-group-title">Rạp và phòng</p>
                 <ul class="sb-list">
                     <li><a th:href="@{/admin/cinemas}" class="sb-link" th:attr="aria-current=${activeMenu == 'cinemas'} ? 'page' : null"><i class="bi bi-building" aria-hidden="true"></i>Rạp chiếu</a></li>
@@ -38,20 +45,22 @@
                 </ul>
             </div>
 
-            <div class="sb-group">
+            <div class="sb-group" sec:authorize="hasRole('Admin')">
                 <p class="sb-group-title">Bán vé</p>
                 <ul class="sb-list">
                     <li><a th:href="@{/admin/bookings}" class="sb-link" th:attr="aria-current=${activeMenu == 'bookings'} ? 'page' : null"><i class="bi bi-ticket-perforated" aria-hidden="true"></i>Vé đã đặt</a></li>
                     <li><a th:href="@{/admin/tickets/verify}" class="sb-link" th:attr="aria-current=${activeMenu == 'tickets'} ? 'page' : null"><i class="bi bi-qr-code-scan" aria-hidden="true"></i>Soát vé</a></li>
                     <li><a th:href="@{/admin/payments}" class="sb-link" th:attr="aria-current=${activeMenu == 'payments'} ? 'page' : null"><i class="bi bi-credit-card" aria-hidden="true"></i>Thanh toán</a></li>
+                    <li><a th:href="@{/admin/reports}" class="sb-link" th:attr="aria-current=${activeMenu == 'reports'} ? 'page' : null"><i class="bi bi-graph-up" aria-hidden="true"></i>Báo cáo</a></li>
                     <li><a th:href="@{/admin/promotions}" class="sb-link" th:attr="aria-current=${activeMenu == 'promotions'} ? 'page' : null"><i class="bi bi-percent" aria-hidden="true"></i>Khuyến mãi</a></li>
                 </ul>
             </div>
 
-            <div class="sb-group">
+            <div class="sb-group" sec:authorize="hasRole('Admin')">
                 <p class="sb-group-title">Khách hàng</p>
                 <ul class="sb-list">
                     <li><a th:href="@{/admin/users}" class="sb-link" th:attr="aria-current=${activeMenu == 'users'} ? 'page' : null"><i class="bi bi-people" aria-hidden="true"></i>Người dùng</a></li>
+                    <li><a th:href="@{/admin/audit}" class="sb-link" th:attr="aria-current=${activeMenu == 'audit'} ? 'page' : null"><i class="bi bi-journal-text" aria-hidden="true"></i>Nhật ký thao tác</a></li>
                 </ul>
             </div>
         </nav>

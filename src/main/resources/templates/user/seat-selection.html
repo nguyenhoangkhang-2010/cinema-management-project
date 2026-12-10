@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chọn Ghế - Cinema All Star</title>
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/site.css}">
 </head>
@@ -39,7 +41,7 @@
                     </div>
 
                     <!-- Ghế được hiển thị theo thứ tự trả về; script gom lại theo hàng (A, B, C...) -->
-                    <div class="s-seatmap" id="seat-map" role="group" aria-label="Sơ đồ ghế, chọn tối đa 8 ghế" th:unless="${#lists.isEmpty(data.seats)}">
+                    <div class="s-seatmap" id="seat-map" th:attr="data-showtime=${data.showtimeId}" role="group" aria-label="Sơ đồ ghế, chọn tối đa 8 ghế" th:unless="${#lists.isEmpty(data.seats)}">
                         <th:block th:each="seat : ${data.seats}">
                             <button type="button" class="s-seat"
                                     th:classappend="${seat.daDat} ? 'is-taken' : (${seat.loaiGhe == 'VIP'} ? 'is-vip' : '')"
@@ -56,6 +58,7 @@
                     <li><span class="s-seat s-seat--key" aria-hidden="true"></span>Ghế thường</li>
                     <li><span class="s-seat s-seat--key is-vip" aria-hidden="true"></span>Ghế VIP</li>
                     <li><span class="s-seat s-seat--key is-picked" aria-hidden="true"></span>Đang chọn</li>
+                    <li><span class="s-seat s-seat--key is-held" aria-hidden="true"></span>Khách khác đang giữ</li>
                     <li><span class="s-seat s-seat--key is-taken" aria-hidden="true"></span>Đã có người đặt</li>
                 </ul>
             </section>
@@ -152,19 +155,71 @@
         limit.hidden = true;
 
         if (element.classList.contains('is-picked')) {
-            element.classList.remove('is-picked');
-            element.setAttribute('aria-pressed', 'false');
-            selectedSeats = selectedSeats.filter(function (s) { return s.id !== seatId; });
-            totalPrice -= seatPrice;
+            unpick(element);
+            holdApi('DELETE', seatId);
         } else {
-            if (selectedSeats.length >= MAX_SEATS) { limit.hidden = false; return; }
-            element.classList.add('is-picked');
-            element.setAttribute('aria-pressed', 'true');
-            selectedSeats.push({ id: seatId, name: element.getAttribute('data-name'), vip: element.classList.contains('is-vip'), price: seatPrice });
-            totalPrice += seatPrice;
+            if (selectedSeats.length >= MAX_SEATS) { limit.textContent = 'Mỗi lần đặt tối đa 8 ghế.'; limit.hidden = false; return; }
+            pick(element);
+            // Giữ ghế ở server; nếu khách khác vừa giữ thì trả ghế lại và báo
+            holdApi('POST', seatId).then(function (res) {
+                if (!res || res.status !== 409) return;
+                return res.json().then(function (d) {
+                    unpick(element);
+                    limit.textContent = d.message || 'Ghế này vừa được khách khác chọn.';
+                    limit.hidden = false;
+                    syncHolds();
+                });
+            });
         }
+    }
+
+    function pick(element) {
+        element.classList.add('is-picked');
+        element.setAttribute('aria-pressed', 'true');
+        selectedSeats.push({ id: element.getAttribute('data-id'), name: element.getAttribute('data-name'), vip: element.classList.contains('is-vip'), price: parseFloat(element.getAttribute('data-price')) });
+        totalPrice += parseFloat(element.getAttribute('data-price'));
         render();
     }
+    function unpick(element) {
+        var id = element.getAttribute('data-id');
+        if (!element.classList.contains('is-picked')) return;
+        element.classList.remove('is-picked');
+        element.setAttribute('aria-pressed', 'false');
+        selectedSeats = selectedSeats.filter(function (s) { return s.id !== id; });
+        totalPrice -= parseFloat(element.getAttribute('data-price'));
+        render();
+    }
+
+    // ---------- Giữ ghế tạm (để hai người không chọn trùng ghế) ----------
+    var seatMap = document.getElementById('seat-map');
+    var showtimeId = seatMap ? seatMap.dataset.showtime : null;
+    function csrf() {
+        var h = {}, t = document.querySelector('meta[name=_csrf]'), n = document.querySelector('meta[name=_csrf_header]');
+        if (t && n && t.content && n.content) h[n.content] = t.content;
+        return h;
+    }
+    function holdApi(method, seatId) {
+        return fetch('/api/seat-holds/' + showtimeId + '/' + seatId, { method: method, headers: csrf() }).catch(function () { return null; });
+    }
+    // Tô xám ghế người khác đang giữ; lần đầu khôi phục ghế mình đã giữ (ví dụ khi quay lại từ trang thanh toán)
+    function syncHolds(restore) {
+        if (!showtimeId) return;
+        fetch('/api/seat-holds/' + showtimeId, { headers: { 'Accept': 'application/json' } }).then(apiJson).then(function (d) {
+            if (!d) return;
+            var held = d.held.map(String), mine = d.mine.map(String);
+            seatMap.querySelectorAll('.s-seat:not(.is-taken)').forEach(function (b) {
+                var id = b.getAttribute('data-id');
+                var isHeld = held.indexOf(id) > -1;
+                if (isHeld && b.classList.contains('is-picked')) unpick(b);
+                b.classList.toggle('is-held', isHeld);
+                b.disabled = isHeld;
+                if (isHeld) b.setAttribute('aria-label', 'Ghế ' + b.getAttribute('data-name') + ', khách khác đang giữ');
+                if (restore && mine.indexOf(id) > -1 && !b.classList.contains('is-picked') && selectedSeats.length < MAX_SEATS) pick(b);
+            });
+        }).catch(function () {});
+    }
+    syncHolds(true);
+    setInterval(function () { if (!document.hidden) syncHolds(false); }, 8000);
 
     function render() {
         var list = document.getElementById('selected-seats-list');

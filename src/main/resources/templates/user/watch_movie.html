@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
     <title th:text="'Xem ' + ${movie.tenPhim} + ' - Cinema All Star'">Xem Phim - Cinema All Star</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/site.css}">
@@ -27,7 +29,7 @@
             <span aria-hidden="true">/</span><span th:text="${movie.tenPhim}">Tên phim</span>
         </nav>
 
-        <div class="s-player" id="player" th:attr="data-kind=${!hasSrc} ? 'none' : (${isYt} ? 'youtube' : 'file')">
+        <div class="s-player" id="player" th:attr="data-kind=${!hasSrc} ? 'none' : (${isYt} ? 'youtube' : 'file'),data-movie=${movie.maPhim},data-resume=${resumeAt}">
             <!-- YouTube -->
             <iframe th:if="${isYt}" id="ytFrame"
                     th:src="${#strings.replace(#strings.replace(src, 'watch?v=', 'embed/'), 'youtu.be/', 'www.youtube.com/embed/')}"
@@ -37,6 +39,10 @@
             <!-- Tệp video -->
             <th:block th:if="${hasSrc and !isYt}">
                 <video id="video" th:src="${src}" preload="metadata" playsinline th:attr="aria-label='Phim ' + ${movie.tenPhim}"></video>
+                <p class="s-resume" id="resumeNote" role="status" hidden>
+                    <span id="resumeText">Đang xem tiếp</span>
+                    <button type="button" class="s-resume__btn" id="resumeRestart">Xem từ đầu</button>
+                </p>
                 <div class="s-player__state" id="stLoading" hidden><span class="s-player__spin" aria-hidden="true"></span><span>Đang tải video</span></div>
                 <div class="s-player__state" id="stError" hidden><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Không phát được video này. Thử lại sau hoặc chọn chất lượng khác.</span></div>
                 <div class="s-controls" id="controls">
@@ -206,6 +212,46 @@
         else if (k === 'arrowleft') video.currentTime -= 10;
         wake();
     });
+})();
+</script>
+<script>
+// Xem tiếp: tua đến vị trí lần trước và lưu vị trí định kỳ (chỉ với tệp video, không áp dụng YouTube)
+(function () {
+    var player = document.getElementById('player'), video = document.getElementById('video');
+    if (!player || !video) return;
+    var movieId = player.dataset.movie, resume = parseInt(player.dataset.resume, 10);
+    var note = document.getElementById('resumeNote');
+    function fmt(s) { s = Math.floor(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+    if (resume > 0) {
+        video.addEventListener('loadedmetadata', function once() {
+            video.removeEventListener('loadedmetadata', once);
+            if (resume < video.duration) {
+                video.currentTime = resume;
+                document.getElementById('resumeText').textContent = 'Đang xem tiếp từ ' + fmt(resume);
+                note.hidden = false;
+                setTimeout(function () { note.hidden = true; }, 8000);
+            }
+        });
+        document.getElementById('resumeRestart').addEventListener('click', function () { video.currentTime = 0; note.hidden = true; });
+    }
+    function headers() {
+        var h = { 'Content-Type': 'application/json' }, t = document.querySelector('meta[name=_csrf]'), n = document.querySelector('meta[name=_csrf_header]');
+        if (t && n && t.content) h[n.content] = t.content;
+        return h;
+    }
+    var last = -1;
+    function save(force) {
+        if (!video.duration || !isFinite(video.duration)) return;
+        var pos = Math.floor(video.currentTime);
+        if (!force && Math.abs(pos - last) < 5) return;
+        last = pos;
+        fetch('/api/watch/' + movieId + '/progress', { method: 'POST', headers: headers(), keepalive: true,
+            body: JSON.stringify({ position: pos, duration: Math.floor(video.duration) }) }).catch(function () {});
+    }
+    setInterval(function () { if (!video.paused) save(false); }, 15000);
+    video.addEventListener('pause', function () { save(true); });
+    video.addEventListener('ended', function () { save(true); });
+    window.addEventListener('pagehide', function () { save(true); });
 })();
 </script>
 </body>

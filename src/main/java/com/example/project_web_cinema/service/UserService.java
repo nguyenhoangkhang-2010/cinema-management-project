@@ -20,6 +20,9 @@ import java.util.List;
 
 @Service
 public class UserService implements UserDetailsService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.example.project_web_cinema.service.AuditService audit;
+
     private final AccountRepository accountRepository;
     private final TicketRepository ticketRepository;
 
@@ -86,7 +89,7 @@ public class UserService implements UserDetailsService {
                 .build();
     }
 
-    // Đổi vai trò: chỉ nhận Admin hoặc User, không tự đổi vai trò của chính mình
+    // Đổi vai trò: Admin, User hoặc NhanVien (nhân viên soát vé); không tự đổi vai trò của chính mình
     @Transactional
     public void changeUserRole(String email, String role, String currentEmail) {
         com.example.project_web_cinema.entity.account.VaiTro vaiTro;
@@ -100,8 +103,10 @@ public class UserService implements UserDetailsService {
         }
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản " + email));
+        String before = String.valueOf(account.getVaiTro());
         account.setVaiTro(vaiTro);
         accountRepository.save(account);
+        audit.log("DOI_VAI_TRO", email, before + " -> " + vaiTro);
     }
 
     // Khóa hoặc mở khóa; trả về trạng thái mới. Không tự khóa chính mình.
@@ -117,6 +122,7 @@ public class UserService implements UserDetailsService {
                 : com.example.project_web_cinema.entity.account.TrangThaiTaiKhoan.Khoa;
         account.setTrangThai(next);
         accountRepository.save(account);
+        audit.log(next == com.example.project_web_cinema.entity.account.TrangThaiTaiKhoan.Khoa ? "KHOA_TAI_KHOAN" : "MO_KHOA_TAI_KHOAN", email, null);
         return next;
     }
 
